@@ -1,6 +1,4 @@
-This is a free-form document. Almost like a stream of consciousness.
-
-Known to make sense to 2e-3 people.
+This is a free-form document, doesn't make sense at all..
 
 TODO
 ==========
@@ -49,6 +47,11 @@ RELEASE PLANNING
 
 IMPLEMENTED
 =======
+
+
+0.2.4
+
+* Bump just to exclude debian/ from the tarball
 
 0.2.3
 
