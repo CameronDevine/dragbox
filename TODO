@@ -111,7 +111,7 @@ IMPLEMENTED
 0.2beta
 
 * Ability to drop the other way! Start dragbox empty, and output the dragged-to things to the commandline!
-  *Also add the --quiet flag to reverse this.
+  * Also add the --quiet flag to reverse this.
 * Preference to remove after drag
 * Preferences controller made singleton
 * Rewrite, window_controller (or other) to handle all UI
