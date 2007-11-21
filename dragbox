@@ -60,7 +60,7 @@ def find_package_path():
 
 		print "Could not find the Dragbox package"
 		print "Check your PYTHONPATH, _and_ file a bug"
-		exit(1)
+		raise SystemExit(1)
 
 	return
 

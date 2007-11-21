@@ -55,9 +55,8 @@ def run_process(proc, args):
 		try:
 			execvp(proc, args)
 		except:
-			from sys import exit
 			print_error("Failed to run %s %s" % (proc, str(args)))
-			exit(1) 
+			raise SystemExit
 
 def quit_dragbox():
 	""" 
@@ -70,11 +69,11 @@ def quit_dragbox():
 	main_quit()
 	
 	# Make sure we output it all 
-	from sys import exit, stdout, stderr
+	from sys import stdout, stderr
 	stdout.flush()
 	stderr.flush()
 	
-	exit(0)
+	raise SystemExit
 	
 def print_error(string):
 	""" 

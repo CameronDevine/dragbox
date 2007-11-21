@@ -50,12 +50,12 @@ class dragbox(object):
 		if not nofork:
 			sent_to_dbus = self.try_dbus_send(files,texts)
 			if sent_to_dbus:
-				exit(0) # Done, sent to other running instance
+				raise SystemExit # Done, sent to other running instance
 			# Fork!
 			from os import fork
 			pid = fork()
 			if pid:
-				exit(0)
+				raise SystemExit
 				
 		from window import window_controller
 		self.wc = window_controller(cli_flags)
@@ -66,7 +66,8 @@ class dragbox(object):
 			self.wc.run_window()
 		except KeyboardInterrupt:
 			# catch ctrl-c and fail nicely
-			exit(0)
+			raise SystemExit
+	
 	def read_opts(self, argv):
 		""" 
 		Uses gnu getopt to read command line arguments
@@ -120,6 +121,7 @@ class dragbox(object):
 		# Take rest as one text block
 		if text: texts.append(text)
 		return (files, texts, prefs)
+		
 	def init_gnome(self): 
 		""" 
 		we have to init gnome properly
@@ -168,6 +170,7 @@ class dragbox(object):
 				print_debug(info)
 				print_error("Failed to start dbus, might not be available")
  		return should_die
+ 		
 	def check_file_exists(self, f, warn=True):
 		""" 
 		Checks if a file exists
@@ -183,7 +186,8 @@ class dragbox(object):
 		if not warn:
 			return None
 		print_error("The file %s does not exist" % f)
-		exit(1)
+		raise SystemExit(1)
+		
 	def add_files(self, flist):
 		""" 
 		Adds a list of files to the dragbox
@@ -239,8 +243,8 @@ Usage: %s [-nq] item [...]
     -h, --help              display this help
     -v, --version           display version information
 		""" % "dragbox"
-		exit(1)
+		raise SystemExit(1)
 	def print_version(self):
 		import globals
 		print "%s %s\n\n%s" % (globals.package_name, globals.version, globals.copyright_info)
-		exit(0)
+		raise SystemExit
