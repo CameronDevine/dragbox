@@ -6,8 +6,5 @@ EXTRA_DIST =  \
 
 SUBDIRS = Dragbox glade doc
 
-epydoc:
-	epydoc -o epydocs -n Dragbox --no-frames Dragbox
-
 checkinstall:
 	checkinstall --pkgname=dragbox --arch=all --pkggroup=utils --pkgsource="http://www.student.lu.se/~cif04usv/" --maintainer="Ulrik Sverdrup <ulrik.sverdrup@gmail.com>" --deldoc=yes
