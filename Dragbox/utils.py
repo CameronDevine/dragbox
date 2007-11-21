@@ -89,8 +89,8 @@ def print_debug(string):
 	Convenience method
 	writes an debug message to stderr, with a special prefix 
 	""" 
-	debug = False
-	if debug:
+	from globals import debug_enabled
+	if debug_enabled in "yes":
 		string = str(string)
 		from sys import stderr
 		stderr.write("Debug: " + string + "\n")

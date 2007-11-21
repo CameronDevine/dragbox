@@ -13,7 +13,10 @@ AC_ARG_ENABLE(dbus,
 	[dbus_enabled=$enableval],
 	[dbus_enabled=yes])
 
-
+AC_ARG_ENABLE(debug,
+	AS_HELP_STRING(--enable-debug, enable debug @<:@default=no@:>@),
+	[debug_enabled=$enableval],
+	[debug_enabled=no])
 
 dnl
 dnl check for python2.4
@@ -40,6 +43,7 @@ then
 fi
 
 AS_AC_EXPAND(DBUS_ENABLED, $dbus_enabled)
+AS_AC_EXPAND(DEBUG_ENABLED, $debug_enabled)
 
 dnl
 dnl make sure we output gladedir expanded to our python files
@@ -66,3 +70,4 @@ echo
 echo Ready to build dragbox
 echo Options
 echo dbus ....... $dbus_enabled
+echo debug ...... $debug_enabled
