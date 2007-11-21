@@ -1,6 +1,9 @@
+See also: The dragbox website currently at
+http://www.student.lu.se/~cif04usv/wiki/dragbox.html
+
 INTRODUCTION
 ==============
-Dragbox is a tool for connecting the commandline with the desktop environment. It summons a drag handle from nowhere when you are managing files or information in a shell, further empowering you in your workflow.
+Dragbox is a tool for connecting the command line with the desktop environment. It summons a drag handle from nowhere when you are managing files or information in a shell, further empowering you in your workflow.
 
 Dragbox accepts both drags and drops once started, and can be made to output dragged-to items to the standard output. You can also pipe text to dragbox, or a list of files using xargs.
 
@@ -26,14 +29,32 @@ Using Ubuntu, installing the packages python2.4-glade2 and python2.4-gnome2 shou
 
 Installation is simple, just the usual:
 
-./configure
-make
-make install
+    ./configure
+    make
+    make install
 
 or perhaps preferably, checkinstall instead of make install.
 
 There might be a problem with finding the way to the installed Python package. Dragbox uses a script to do some manual searching if needed, this should work; if not, investigate the use of PYTHONPATH.
 Limitation: If you install using DESTDIR, --bindir has to be "inside" --prefix, otherwise Dragbox won't find the way to its .glade datafiles.
+
+MAINTAINERS
+==============
+
+Gitweb: http://repo.or.cz/w/dragbox.git
+
+To build dragbox from a git checkout
+
+     ./autogen.sh
+     # then use ./configure and make etc as ususal
+
+To build the distributable source tarball from a clean checkout:
+
+     ./autogen.sh; ./configure --prefix=/usr; make dist
+
+Also note that there is a skeleton of the debian packaging in
+the stand-alone branch "debian" in the git tree.
+
 CREDITS
 ==============
 Dragbox is licensed under the GNU GPL
