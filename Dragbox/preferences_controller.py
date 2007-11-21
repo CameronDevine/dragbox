@@ -21,6 +21,7 @@ from gtk.glade import XML
 from os import path
 from globals import glade_directory
 import preferences
+from utils import print_debug
 
 class preferences_controller(object):
 	"""
@@ -30,20 +31,40 @@ class preferences_controller(object):
 	
 	
 	def __init__(self):
-		glade_file = path.normpath(path.join(glade_directory, "preferences.glade"))
+		"""
+		Set up the preferences window
+		
+		Find the glade file as it was installed, or search for custom
+		DESTDIR or check if not installed at all.
+		"""
+		glade_filename = "preferences.glade"
+		glade_file = path.normpath(path.join(glade_directory, glade_filename))
+
 		if not path.exists(glade_file):
+			# Try to find if installed with DESTDIR
 			from utils import guess_destdir
-			from utils import print_debug
 			while glade_file[0] == "/":
 				glade_file = glade_file[1:]
-			glade_file = path.join(guess_destdir(), glade_file) 
+			destdir = guess_destdir()
+			if destdir:
+				glade_file = path.join(destdir, glade_file)
+				print_debug(glade_file)
+		if not path.exists(glade_file):
+			# try to find if not installed
+			from sys import argv
+			prog_location = path.abspath(argv[0])
+			(head, tail) = path.split(prog_location)
+			glade_file = path.join(head, "glade", glade_filename)
 			print_debug(glade_file)
+			
+		print_debug("Loading %s" % glade_file)
 		try:
 			self.ui = XML(glade_file)
 		except:
 			from utils import print_error
 			print_error("Failed to load UI file for preferences window!")
 			print_error("File: %s" % glade_file)
+			self.win = None
 			return
 			
 		self.win = self.ui.get_widget("prefswindow")
@@ -84,6 +105,8 @@ class preferences_controller(object):
 		""" 
 		Shows the preferences window 
 		""" 
+		if not self.win:
+			return
 		self.win.show_all()
 		self.win.present()
 	def close_window(self): 
