@@ -17,17 +17,27 @@
 # Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301
 # USA
 
+class Error(Exception):
+	pass
+
+class ServiceUnavailable(Error):
+	pass
+
+class NotEnabledError(ImportError, Error):
+	pass
+
 try:
 	import dbus
 	import dbus.service
 	if getattr(dbus, 'version', (0,0,0)) >= (0,41,0):
 		import dbus.glib
 except:
-	print "Dbus not available"
+	raise NotEnabledError("Dbus not available")
     
 object_path = "/org/gna/dragbox"
 server_interface = "org.gna.DragboxIFace"
 service_name = "org.gna.dragbox"
+
 
 class server(dbus.service.Object):
 	""" 
@@ -114,7 +124,8 @@ def make_server():
 	""" 
 	session_bus = dbus.SessionBus()
 	bus_name = dbus.service.BusName(service_name, bus=session_bus)
-	return server(bus_name) #instantiation!! important
+	# return an instance of the server class
+	return server(bus_name)
 
 
 class client(object):
@@ -130,13 +141,11 @@ class client(object):
 		dbusiface = dbus.Interface(dbusobj, 'org.freedesktop.DBus')
 		if dbusiface.NameHasOwner(service_name):
 				proxy_obj = bus.get_object(service_name, object_path)
-				#print proxy_obj
 				self.iface = dbus.Interface(proxy_obj, server_interface)
 				self.iface.ping()
 		else:
 			self.iface = None
-			#print "No running instance found"
-			raise
+			raise ServiceUnavailable("No running instance found")
 			
 
 	def get_interface(self):

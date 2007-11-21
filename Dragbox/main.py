@@ -138,29 +138,34 @@ class dragbox(object):
 		if that fails starts a dbus service 
 		 
 		""" 
-		
+		from utils import print_debug, print_error
 		from globals import dbus_enabled
 		if dbus_enabled != "yes":
 			return False #return with no success
 			
-		import dbuscontrol
-		from utils import print_debug 
+		try:
+			import dbuscontrol
+		except ImportError, info:
+			print_error(info)
+			return False
+		
 		should_die = False
 		
 		try:
 			dclient = dbuscontrol.client()
 			iface = dclient.get_interface()
-			#print "Connected to dbus server"
 			if files: iface.send_files(files)
 			if texts: iface.send_texts(texts)
 			should_die = True
 			print_debug("Sent files, quitting")
-		except:
-			print_debug("No dbus service found, starting one")
+		except Exception, info:
+			print_debug(info)
+			print_debug("Trying to start dbus server")
 			try:
 				dserver = dbuscontrol.make_server()
 				dserver.set_delegate(self)
-			except:
+			except Exception, info:
+				print_debug(info)
 				print_error("Failed to start dbus, might not be available")
  		return should_die
 	def check_file_exists(self, f, warn=True):
@@ -239,4 +244,3 @@ Usage: %s [-nq] item [...]
 		import globals
 		print "%s %s\n\n%s" % (globals.package_name, globals.version, globals.copyright_info)
 		exit(0)
-		
