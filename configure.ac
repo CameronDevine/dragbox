@@ -1,6 +1,6 @@
 
 AC_PREREQ(2.57)
-AC_INIT(dragbox, 0.2.5~beta)
+AC_INIT(dragbox, 0.2.5~rc1)
 AC_CONFIG_SRCDIR(Dragbox/__init__.py)
 AM_INIT_AUTOMAKE
 
