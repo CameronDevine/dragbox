@@ -20,7 +20,6 @@ Dragging in gnome works very well, but there are some undiscoverable tricks that
 * If you selected something in a window and focus another window, it looks like the selection disappeared. In many cases it's still there, you can try to drag it without focusing the window (see above)
 * Type escape while dragging to cancel the drag
 
-
 INSTALLATION
 ==============
 Dragbox requires Python v2.4 and the following python modules:
@@ -50,9 +49,9 @@ To build dragbox from a git checkout
 
 To build the distributable source tarball from a clean checkout:
 
-     ./autogen.sh; ./configure --prefix=/usr; make dist
+     ./autogen.sh; ./configure --prefix=/usr; make distcheck
 
-Also note that there is a skeleton of the debian packaging in
+Also note that there is the larger part of a debian packaging in
 the stand-alone branch "debian" in the git tree.
 
 CREDITS
