@@ -2,42 +2,42 @@
 .SH "NAME"
 dragbox \- Commandline drag-and-drop tool for GNOME.
 .SH "SYNOPSIS"
-\fBdragbox\fR [-n0 -q|-p|-u] [-f \fIfile\fR] ... [-t \fI"text"\fR] ...
+\fBdragbox\fR [\-n0 \-q|\-p|\-u] [\-f \fIfile\fR] ... [\-t \fI"text"\fR] ...
 .SH "DESCRIPTION"
 Dragbox is a tool for connecting the commandline with the desktop environment. It summons a drag handle from nowhere when you are managing files or information in a shell, further empowering you in your workflow.
 
 Dragbox accepts both drags and drops once started, and can be made to output dragged-to items to the standard output. You can also pipe text to dragbox, or a list of files using xargs.
 .SH "OPTIONS"
 .TP 
-\fB-f, --file\fR  \fIfile\fR
+\fB\-f, \-\-file\fR  \fIfile\fR
 Add file to the dragbox
 .TP 
-\fB-t, --text\fR  \fI"snippet"\fR
+\fB\-t, \-\-text\fR  \fI"snippet"\fR
 Add "snippet" to the dragbox, as text. It is needed if you want to treat a path to an existing file as a text snippet.
 .TP 
-\fB-n, --no-fork\fR
+\fB\-n, \-\-no\-fork\fR
 Do not fork after launch. This will print received files and text snippets to standard output. The program will not try to communicate with already running instances of itself.
 .TP
-The following options apply only together with --no-fork 
+The following options apply only together with \-\-no\-fork
 .TP
-\fB-q, --quiet\fR
+\fB\-q, \-\-quiet\fR
 Don't output dragged-to items to the standard output.
 .TP
-\fB-p, --paths\fR
+\fB\-p, \-\-paths\fR
 Output the paths of dragged-in files. This is default.
 .TP
-\fB-u, --uris\fR
+\fB\-u, \-\-uris\fR
 Output the uris of dragged-in files.
 .TP
-\fB-0, --null-terminate\fR
-Separate dragged-in items' output with \\0, not \\n. This is useful together with \fBxargs -0\fR
+\fB\-0, \-\-null\-terminate\fR
+Separate dragged-in items' output with \\0, not \\n. This is useful together with \fBxargs \-0\fR
 .TP
 The following are generic options
 .TP 
-\fB-h, --help\fR
+\fB\-h, \-\-help\fR
 Displays usage information and exits.
 .TP 
-\fB-v, --version\fR
+\fB\-v, \-\-version\fR
 Displays version information and exits.
 
 .SH "EXAMPLES"
@@ -45,10 +45,10 @@ Displays version information and exits.
 \fBdragbox\fR . file1.txt
 Adds the current directory and file1.txt to the currently running dragbox, or creates a new one. If file1.txt does not exist, it is added as text.
 .TP
-\fBdragbox -t\fR "Dragbox is cool"
+\fBdragbox \-t\fR "Dragbox is cool"
 Adds a text snippet to the currently running dragbox, or creates a new one.
 .TP
-\fBdragbox -n -0 | xargs -0 tar cfz\fR backup.tar.gz
+\fBdragbox \-n \-0 | xargs \-0 tar cfz\fR backup.tar.gz
 Starts dragbox empty without forking. Dragbox will pipe the dragged-in items to tar via xargs. When dragbox exits (normally you close the window), a tar archive of the dragged files is created. 
 
 .SH "TIPS AND TRICKS"
