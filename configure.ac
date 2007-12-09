@@ -23,10 +23,6 @@ dnl check for python2.4
 dnl
 AM_PATH_PYTHON([2.4])
 
-PKG_CHECK_MODULES(PYGTK, pygtk-2.0 >= 2.6)
-AC_SUBST(PYGTK_CFLAGS)
-AC_SUBST(PYGTK_LIBS)
-
 dnl
 dnl check for python modules
 dnl
