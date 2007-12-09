@@ -1,31 +1,29 @@
-
-dragboxdir=${pythondir}/Dragbox
-
-dragbox_PYTHON = \
+sources = \
         main.py \
         window.py \
         dragitem.py \
         __init__.py \
         utils.py \
         dbuscontrol.py \
-        globals.py \
         preferences.py \
         preferences_controller.py
 
-DISTCLEANFILES = \
-	   globals.py
-	   
-CLEANFILES = \
-	   main.pyc \
-	   dragitem.pyc \
-	   window.pyc \
-	   __init__.pyc \
-	   utils.pyc \
-	   dbuscontrol.pyc \
-	   globals.pyc \
-	   preferences.pyc \
-	   preferences_controller.pyc
+generated = \
+        globals.py
 
-	   
+cleanfiles=$(sources:.py=.pyc) $(generated:.py=.pyc)
+
+dragboxdir=${pythondir}/Dragbox
+
+dragbox_PYTHON = \
+        $(sources) \
+        $(generated)
+
+DISTCLEANFILES = \
+        $(generated)
+
+CLEANFILES = \
+        $(cleanfiles)
+
 EXTRA_DIST =  \
         $(dragbox_PYTHON)
