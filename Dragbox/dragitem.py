@@ -119,15 +119,14 @@ class dragitem(object):
 		maxtiplen = 512
 		tip = obj
 		if len(tip) > maxtiplen:
-			tip = tip[:maxtiplen] + "\n..."
+			message = "\nContinued: %.1f KiB text total" % (len(tip)/1024.0)
+			tip = tip[:maxtiplen] + "  [...]" + message
 		tools = gtk.Tooltips()
 		tools.set_tip(self.widget, tip)
 
 		if type is FILE_TYPE:
-			
 			from utils import get_icon_for_uri
-			uri =self.get_uri()
-			
+			uri = self.get_uri()
 			icon = get_icon_for_uri(uri, icon_size=48)
 			icon_widget = gtk.Image()
 			icon_widget.set_from_pixbuf(icon)
