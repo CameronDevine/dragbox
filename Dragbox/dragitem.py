@@ -79,12 +79,18 @@ class dragitem(object):
 		self.object = obj;
 		self.type = type
 		name = obj;
+
+		line_length = 35
 		
 		# Func to wrap the some text
-		def wrap_text(text, maxlines):
+		def wrap_text(text, maxlen, maxlines):
+			"""
+			Wrap a string to length maxlen and output at most maxlines
+
+			After maxlines, "..." will be put on the last line.
+			"""
 			from textwrap import wrap
-			maxlen = 35;
-			name = text.lstrip().rstrip() # Strip lead/tail whitesp
+			name = text.strip() # Strip lead/tail whitesp
 			
 			wrapped = wrap(name, maxlen)
 			lines = wrapped[:maxlines]
@@ -93,6 +99,19 @@ class dragitem(object):
 			if len(wrapped) > maxlines:
 				name += "..."
 			return name
+
+		def ellipsize(s, width, mark=".."):
+			"""
+			Ellipsize (middle of) string s to width using mark
+
+			For example ellipsize("python for all", 7, "..")
+			produces "pyt..ll"
+			"""
+			if len(s) < width:
+				return s
+			mark_len = len(mark)
+			tail = (width - mark_len)//2
+			return u"".join((s[:width - tail - mark_len], mark, s[-tail:]))
 		
 		if type is FILE_TYPE:
 			show_parent = False
@@ -102,14 +121,15 @@ class dragitem(object):
 				if not item2: item2 = "/" # filesys root
 				if pa is "/": item2 = pa + item2
 				name = path.join(item2, item)
-				name = wrap_text(name, 10)
+				name = wrap_text(name, line_length, 10)
 			else:
 				if not item: item = pa;
 				name = item
+			name = ellipsize(name, line_length, mark="...")
 			#workaround underline bug
 			name = name.replace("_", "__")
 		else:
-			name = wrap_text(name, 3)
+			name = wrap_text(name, line_length, 3)
 			name = "\"" + name + "\""
 		  
 		self.widget.set_label(name)
