@@ -83,24 +83,6 @@ class dragitem(object):
 		line_length = 35
 		text_length = 10 + line_length #extra len for text items
 		
-		# Func to wrap the some text
-		def wrap_text(text, maxlen, maxlines):
-			"""
-			Wrap a string to length maxlen and output at most maxlines
-
-			After maxlines, "..." will be put on the last line.
-			"""
-			from textwrap import wrap
-			name = text.strip() # Strip lead/tail whitesp
-			
-			wrapped = wrap(name, maxlen)
-			lines = wrapped[:maxlines]
-			sep = "\n"
-			name = sep.join(lines)
-			if len(wrapped) > maxlines:
-				name += "..."
-			return name
-
 		def ellipsize(s, width, mark=".."):
 			"""
 			Ellipsize (middle of) string s to width using mark
@@ -116,23 +98,15 @@ class dragitem(object):
 		
 		if type is FILE_TYPE:
 			# find basename of file and display it
-			show_parent = False
 			(pa, item) = path.split(self.object)
-			if show_parent:
-				(pa, item2) = path.split(pa)
-				if not item2: item2 = "/" # filesys root
-				if pa is "/": item2 = pa + item2
-				name = path.join(item2, item)
-				name = wrap_text(name, line_length, 10)
-			else:
-				if not item: item = pa;
-				name = item
+			if not item: item = pa;
+			name = item
 			name = ellipsize(name, line_length, mark="...")
 			#workaround underline bug
 			name = name.replace("_", "__")
 		else:
 			# display first few lines of the text
-			# and ellipsize them if needed
+			# and ellipsize them separately if needed
 			lines = name.strip().split("\n", 3)
 			name = u"\n".join(ellipsize(line, text_length)
 					for line in lines[:3])
