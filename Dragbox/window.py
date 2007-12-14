@@ -44,7 +44,8 @@ class window_controller(object):
 		self.cli_flags = cli_flags
 		self.placeholder = None
 		
-		self.create_window()
+		title = self.cli_flags.get("window-title", "Dragbox")
+		self.create_window(title)
 		
 		preferences.notify_add("stick", self.cb_stick_pref_changed)
 	
@@ -91,12 +92,13 @@ class window_controller(object):
 		from utils import quit_dragbox 
 		quit_dragbox()
 	
-	def create_window(self): 
+	def create_window(self, name=None):
 		"""
 		create a new window 
 		"""
 		self.window = gtk.Window(gtk.WINDOW_TOPLEVEL)
-		self.window.set_title("Dragbox")
+		if name:
+			self.window.set_title(name)
     
 		self.window.connect("delete_event", self.win_delete_event)
 		self.window.connect("destroy", self.win_destroy)

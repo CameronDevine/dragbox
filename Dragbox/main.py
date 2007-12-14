@@ -75,8 +75,14 @@ class dragbox(object):
 		
 		""" 
 		from getopt import gnu_getopt, GetoptError
+		short_opts = "nhf:t:vqpu0"
+		long_opts = [
+			'help', 'file=', 'text=', 'no-fork',
+			'version', 'quiet' , 'paths', 'uris',
+			'null-terminate', 'window-title='
+			]
 		try:
-			(options, arguments) = gnu_getopt(argv, "nhf:t:vqpu0", ['help', 'file=', 'text=', 'no-fork', 'version', 'quiet' , 'paths', 'uris', 'null-terminate'])
+			(options, arguments) = gnu_getopt(argv, short_opts, long_opts)
 		except GetoptError, exception:
 			print_error("Sorry, %s" % exception) # prints "option * not recognized"
 			self.print_usage()
@@ -99,6 +105,9 @@ class dragbox(object):
 				prefs["paths"] = False
 			elif o in ("-0", "--null-terminate"):
 				prefs["null"] = True
+			elif o in ("--window-title"):
+				prefs["window-title"] = a
+
 		# Handle strongly typed items
 		files = []
 		texts = []
@@ -230,7 +239,9 @@ Usage: %s [-nq] item [...]
                         	
     -t, --text "text"       add text
     -f, --file file         add file
-	
+
+    --window-title name     set window title to name
+
     -n, --no-fork           don't fork (also disables use of dbus)
     
     The options below only apply with --no-fork:
