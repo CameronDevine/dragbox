@@ -81,6 +81,7 @@ class dragitem(object):
 		name = obj;
 
 		line_length = 35
+		text_length = 10 + line_length #extra len for text items
 		
 		# Func to wrap the some text
 		def wrap_text(text, maxlen, maxlines):
@@ -114,6 +115,7 @@ class dragitem(object):
 			return u"".join((s[:width - tail - mark_len], mark, s[-tail:]))
 		
 		if type is FILE_TYPE:
+			# find basename of file and display it
 			show_parent = False
 			(pa, item) = path.split(self.object)
 			if show_parent:
@@ -129,7 +131,11 @@ class dragitem(object):
 			#workaround underline bug
 			name = name.replace("_", "__")
 		else:
-			name = wrap_text(name, line_length, 3)
+			# display first few lines of the text
+			# and ellipsize them if needed
+			lines = name.strip().split("\n", 3)
+			name = u"\n".join(ellipsize(line, text_length)
+					for line in lines[:3])
 			name = "\"" + name + "\""
 		  
 		self.widget.set_label(name)
