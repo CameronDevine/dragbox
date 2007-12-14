@@ -83,30 +83,30 @@ class dragbox(object):
 		prefs = {}
 		# Search for preferences
 		for (o,a) in options: 
-			if o == "-h" or o == "--help":
+			if o in ("-h", "--help"):
 				self.print_usage()
-			if o == "-v" or o == "--version":
+			elif o in ("-v", "--version"):
 				self.print_version()
-			if o == "-n" or o == "--no-fork":
+			elif o in ("-n", "--no-fork"):
 				prefs["no-fork"] = True
 				if not prefs.get("quiet"): # make sure we don't ow
 					prefs["quiet"] = False
-			if o == "-q" or o == "--quiet":
+			elif o in ("-q", "--quiet"):
 				prefs["quiet"] = True
-			if o in ("-p", "--paths"):
+			elif o in ("-p", "--paths"):
 				prefs["paths"] = True
-			if o in ("-u", "--uris"):
+			elif o in ("-u", "--uris"):
 				prefs["paths"] = False
-			if o in ("-0", "--null-terminate"):
+			elif o in ("-0", "--null-terminate"):
 				prefs["null"] = True
 		# Handle strongly typed items
 		files = []
 		texts = []
 		for (o, a) in options:
-			if o == "-f" or o == "--file":
+			if o in ("-f", "--file"):
 				path = self.check_file_exists(a, warn=True)
 				if path: files.append(path) 
-			elif o == "-t" or o == "--text":
+			elif o in ("-t", "--text"):
 				texts.append(a)
 		# Handle rest
 		# Try if they are files
