@@ -111,7 +111,6 @@ class ItemView(gtk.Bin):
 		""" 
 		Make self a drag source
 		""" 
-		print "setting %s as drag source" % self
 		self.button.drag_source_set(gtk.gdk.BUTTON1_MASK,
 				self.item.get_targets(),
 				gtk.gdk.ACTION_DEFAULT | gtk.gdk.ACTION_COPY | gtk.gdk.ACTION_MOVE | gtk.gdk.ACTION_LINK)

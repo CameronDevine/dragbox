@@ -58,16 +58,16 @@ class dragbox(object):
 				raise SystemExit
 				
 		from window import window_controller
-		from window import Store
-		store = Store()
-		self.wc = window_controller(store, cli_flags)
+		from window import DataController
+		self.data = DataController(cli_flags)
+		self.wc = window_controller(self.data, cli_flags)
 		self.add_files(files)
 		self.add_texts(texts)
 		
 		try:
 			self.wc.run_window()
 		except KeyboardInterrupt:
-			# catch ctrl-c and fail nicely
+			# catch ctrl-c and exit nicely
 			raise SystemExit
 	
 	def read_opts(self, argv):
@@ -206,12 +206,12 @@ class dragbox(object):
 		@type flist: a list object.   
 		 
 		""" 
-		from dragitem import make_item, FILE_TYPE
+		from dragitem import FILE_TYPE
 		 
 		for f in flist:
-			p = path.abspath(f)
-			d = make_item(p, FILE_TYPE)
-		 	self.wc.add_dragitem(d)
+			fileloc = path.abspath(f)
+			self.data.add_item(fileloc, FILE_TYPE)
+
 	def add_texts(self, tlist):
 		""" 
 		Adds a list of text to the dragbox
@@ -219,11 +219,11 @@ class dragbox(object):
 		@type tlist: a list object.   
 		 
 		""" 
-		from dragitem import make_item, TEXT_TYPE
+		from dragitem import  TEXT_TYPE
 		 
-		for t in tlist:
-			d = make_item(t, TEXT_TYPE)
-			self.wc.add_dragitem(d)
+		for text in tlist:
+			self.data.add_item(text, TEXT_TYPE)
+
 	def activate_application(self):
 		""" 
 		Activates, brings to front

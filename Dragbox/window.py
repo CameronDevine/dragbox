@@ -27,18 +27,11 @@ import dragitem
 import preferences
 from utils import print_error, print_debug
 
-class Store (gobject.GObject):
+class Store (object):
 	"""
 	Data model for the collection of drag items
-
-	Signals:
-	item-added: parameters: added Item
-	item-removed: parameters: removed Item
-	full-refresh: all of store should be reloaded. no parameters
 	"""
-	__gtype_name__ = "Store"
 	def __init__(self):
-		super(Store, self).__init__()
 		self.items = []
 
 	def __contains__(self, item):
@@ -49,23 +42,111 @@ class Store (gobject.GObject):
 	
 	def append(self, item):
 		self.items.append(item)
-		self.emit("item-added", item)
 	
 	def remove(self, item):
 		self.items.remove(item)
+
+class DataController (gobject.GObject):
+	"""
+	Signals:
+	item-added: parameters: added Item
+	item-removed: parameters: removed Item
+	full-refresh: all of store should be reloaded. no parameters
+	"""
+	__gtype_name__ = "DataController"
+	def __init__(self, cli_flags):
+		super(DataController, self).__init__()
+		self.cli_flags = cli_flags
+		self.store = Store()
+	
+	def setup_listener(self, listener):
+		"""
+		Setup `listener` to be called when data changes
+
+		Methods:
+		added_item(controller, item)
+		removed_item(controller, item)
+		full_refresh(controller)
+		"""
+		self.connect("item-added", listener.added_item)
+		self.connect("item-removed", listener.removed_item)
+		self.connect("full-refresh", listener.full_refresh)
+	
+	def handle_drop_data(self, info, selection_data):
+		"""
+		Handle incoming drop data
+		
+		return True if data was handled
+		"""
+		if info == TARGET_TYPE_TEXT:
+			return self._get_text_from_selection(selection_data)
+		elif info == TARGET_TYPE_URI_LIST: 
+			return self._get_files_from_selection(selection_data)
+		return False
+
+	def _get_text_from_selection(self, selection_data):
+		""" 
+		internal method to handle dropped text 
+		
+		@param selection_data: Contains the dropped data 
+		@type selection_data: a gtk.SelectionData object.  
+		""" 
+		text = selection_data.get_text()
+		if text:
+			self._handle_new_item(text, TEXT_TYPE)
+			return True
+
+	def _get_files_from_selection(self, selection_data):
+		""" 
+		internal method to handle dropped files 
+		
+		@param selection_data: Contains the dropped data 
+		@type selection_data: a gtk.SelectionData object.  
+		""" 
+		files = selection_data.get_uris()
+		from gnomevfs import get_local_path_from_uri
+		
+		for f in files:
+			try:
+				data = get_local_path_from_uri(f)
+				type = FILE_TYPE
+			except:
+				data = f
+				type = TEXT_TYPE	
+			if data:
+				self._handle_new_item(data, type)
+		return True
+
+	def _handle_new_item(self, data, type):
+		"""
+		Add a new item to the store
+
+		Print it to stdout if needed
+		"""
+		item = dragitem.make_item(data, type)
+		quiet = self.cli_flags.get("quiet", True)
+		paths = self.cli_flags.get("paths", True)
+		null = self.cli_flags.get("null", False)
+		if not quiet:
+			item.print_to_stdout(print_path=paths, null_terminate=null)
+		self.store.append(item)
+		self.emit("item-added", item)
+	
+	def add_item(self, data, type):
+		self._handle_new_item(data, type)
+	
+	def remove_item(self, item):
+		self.store.remove(item)
 		self.emit("item-removed", item)
 
-gobject.type_register(Store)
-gobject.signal_new("item-added", Store, gobject.SIGNAL_RUN_LAST,
+gobject.type_register(DataController)
+gobject.signal_new("item-added", DataController, gobject.SIGNAL_RUN_LAST,
 		gobject.TYPE_BOOLEAN, (gobject.TYPE_PYOBJECT, ))
-gobject.signal_new("item-removed", Store, gobject.SIGNAL_RUN_LAST,
+gobject.signal_new("item-removed", DataController, gobject.SIGNAL_RUN_LAST,
 		gobject.TYPE_BOOLEAN, (gobject.TYPE_PYOBJECT, ))
-gobject.signal_new("full-refresh", Store, gobject.SIGNAL_RUN_LAST,
+gobject.signal_new("full-refresh", DataController, gobject.SIGNAL_RUN_LAST,
 		gobject.TYPE_BOOLEAN, ())
 
-class DataController (object):
-	def __init__(self, store):
-		self.store = store
 
 class window_controller(object):
 	"""
@@ -75,13 +156,13 @@ class window_controller(object):
 	Handles drag-and-drop and copy and paste
 	Handles pop-up menus
 	"""
-	def __init__(self, store, cli_flags):
+	def __init__(self, controller, cli_flags):
 		""" 
 		@param cli_flags: CLI options 
 		@type cli_flags: a dictionary object.   
 		""" 
 		self.item_views = {}
-		self.item_store = store
+		self.item_control = controller
 		self.cli_flags = cli_flags
 		self.placeholder = None
 		
@@ -89,7 +170,7 @@ class window_controller(object):
 		self.create_window(title)
 		
 		preferences.notify_add("stick", self.cb_stick_pref_changed)
-		store.connect("item-removed", self.cb_dragitem_removed)
+		controller.setup_listener(self)
 	
 	def show_window(self):
 		"""
@@ -209,6 +290,29 @@ class window_controller(object):
 		self.placeholder.set_sensitive(False) 
 		self.placeholder.show() 
 		self.vbox.add(self.placeholder)
+	
+	def added_item(self, ctrl, item):
+		self.add_dragitem(item)
+	
+	def removed_item(self, ctrl, item):
+		"""
+		Handle dragitem removal
+		"""
+		child = self.item_views.pop(item)
+		self._remove_child(child)
+
+	def _remove_child(self, child):
+		""" 
+		Removes a child of the main container widget
+		@param child: the hbox child to be removed 
+		@type child: a widget object.   
+		 
+		""" 
+		self.vbox.remove(child)
+		self.adjust_window_size(True)
+	
+	def full_refresh(self):
+		print "Full refresh (not implemented)"
 		 
 	def add_dragitem(self, item):
 		""" 
@@ -228,7 +332,6 @@ class window_controller(object):
 		
 		handle.show()
 		self.item_views[item] = handle
-		self.item_store.append(item)
 		self._add_dragitem_callbacks(handle)
 		
 		self.window.show_all()
@@ -254,59 +357,10 @@ class window_controller(object):
 			# this is an internal drag, do not handle
 			return False
 			
-		if info == TARGET_TYPE_TEXT:
-			self._get_text_from_selection(selection_data)
-		elif info == TARGET_TYPE_URI_LIST: 
-			self._get_files_from_selection(selection_data)
-		else:
-			print_error("what?")
+		if not self.data_controller.handle_drop_data(info, selection_data):
+			print_error("Drop data not handled")
 			return
 		drag_context.finish(True, False, timestamp)  #Finished w succ
-	#### There is too much duplication below. This has to be refactored
-	def _get_text_from_selection(self, selection_data):
-		""" 
-		internal method to handle dropped text 
-		
-		@param selection_data: Contains the dropped data 
-		@type selection_data: a gtk.SelectionData object.  
-		""" 
-		text = selection_data.get_text()
-		if text:
-			d = dragitem.make_item(text, TEXT_TYPE)
-			self.add_dragitem(d)
-			c = self.cli_flags.get("quiet", True)
-			null = self.cli_flags.get("null", False)
-			if not c:
-				d.print_to_stdout(null_terminate=null)
-			return True
-		return None
-
-	def _get_files_from_selection(self, selection_data):
-		""" 
-		internal method to handle dropped files 
-		
-		@param selection_data: Contains the dropped data 
-		@type selection_data: a gtk.SelectionData object.  
-		""" 
-		files = selection_data.get_uris()
-		from gnomevfs import get_local_path_from_uri
-		
-		for f in files:
-			try:
-				p = get_local_path_from_uri(f)
-				type = FILE_TYPE
-			except:
-				p = f
-				type = TEXT_TYPE	
-			if p:
-				d = dragitem.make_item(p, type)
-				self.add_dragitem(d)
-				c = self.cli_flags.get("quiet", True)
-				paths = self.cli_flags.get("paths", True)
-				null = self.cli_flags.get("null", False)
-				if not c:
-					d.print_to_stdout(paths, null_terminate=null)
-		return True
 
 	def cb_dragitem_dragged(self, widget, item, success):
 		""" 
@@ -468,25 +522,8 @@ class window_controller(object):
 		Finds the child box of the window that
 		contains the dragitem and removes it 
 		""" 
-		self.item_store.remove(item)
+		self.item_control.remove_item(item)
 	
-	def cb_dragitem_removed(self, store, item):
-		"""
-		Handle dragitem removal
-		"""
-		child = self.item_views.pop(item)
-		self._remove_child(child)
-
-	def _remove_child(self, child):
-		""" 
-		Removes a child of the main container widget
-		@param child: the hbox child to be removed 
-		@type child: a widget object.   
-		 
-		""" 
-		self.vbox.remove(child)
-		self.adjust_window_size(True)
-
 	def cb_stick_pref_changed(client, connection, entry, user_info):
 		""" 
 		Callback from stick preference change
