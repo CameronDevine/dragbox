@@ -59,7 +59,6 @@ class window_controller(object):
 		self.window.present()
 		self.window.window.focus()
 		
-		
 	def run_window(self): 
 		""" 
 		Shows the controlled window,
@@ -76,7 +75,6 @@ class window_controller(object):
 			self.window.stick()		
 		
 		gtk.main()
-				 
 		
 	def win_delete_event(self, event, more):
 		""" 
@@ -177,11 +175,10 @@ class window_controller(object):
 		 
 	def add_dragitem(self, item):
 		""" 
-		Adds a dragitem's widget to the windows
-		main container
+		Adds a dragitem's widget to the windows main container
+
 		@param dragitem: Dragitem to be added 
 		@type dragitem: a dragitem object.   
-		 
 		""" 
 		# Remove placeholder if there
 		if self.placeholder:
@@ -200,19 +197,15 @@ class window_controller(object):
 		
 		self.window.show_all()
 		from gobject import timeout_add 
-		#self.adjust_window_size()
 		timeout_add(50, self.adjust_window_size)
 	
-	def _add_dragitem_callbacks(self, dragitem):
+	def _add_dragitem_callbacks(self, handle):
 		""" 
 		Adds callbacks for individual dragitems
-		Adds 'clicked' and 'button-press-event' 
 		""" 
-		w = dragitem.get_widget();
+		handle.connect("activate", self.cb_dragitem_click)
+		handle.connect("clicked", self.cb_dragitem_other_click)
 		
-		w.connect("clicked", self.cb_dragitem_click, dragitem)
-		w.connect("button-press-event", self.cb_dragitem_other_click, dragitem)
-	
 	def cb_drag_data_received(self, widget, drag_context, x, y, selection_data, info, timestamp):
 		""" 
 		Callback when something is dropped on the window 
@@ -240,7 +233,7 @@ class window_controller(object):
 		""" 
 		text = selection_data.get_text()
 		if text:
-			d = dragitem(text, TEXT_TYPE)
+			d = dragitem.make_item(text, TEXT_TYPE)
 			self.add_dragitem(d)
 			c = self.cli_flags.get("quiet", True)
 			null = self.cli_flags.get("null", False)
@@ -266,7 +259,7 @@ class window_controller(object):
 				p = f
 				type = TEXT_TYPE	
 			if p:
-				d = dragitem(p, type)
+				d = dragitem.make_item(p, type)
 				self.add_dragitem(d)
 				c = self.cli_flags.get("quiet", True)
 				paths = self.cli_flags.get("paths", True)
@@ -324,17 +317,17 @@ class window_controller(object):
 		 
 		""" 
 		self._remove_child(widgetbox)
-	def cb_dragitem_click(self, widget, dragitem): 
+	def cb_dragitem_click(self, widget, item): 
 		""" 
 		Callback from button click 
 		copies to clipboard or opens file
 		"""  
-		if dragitem.get_type() is FILE_TYPE:
+		if item.get_type() == FILE_TYPE:
 			open = preferences.get_bool("open", if_none=False)
 			if open:
-				self._open_file(dragitem)
+				self._open_file(item)
 				return
-		self._copy_to_clipboard(dragitem)
+		self._copy_to_clipboard(item)
 	def _copy_to_clipboard(self, dragitem): 
 		""" 
 		copies the represented object of arg to
@@ -384,16 +377,15 @@ class window_controller(object):
 		#Do nothing
 		pass
 		
-	def cb_dragitem_other_click(self, widget, event, dragitem):
+	def cb_dragitem_other_click(self, widget, item, event):
 		""" 
 		callback when the mouse button is clicked on the window
 		handles mouse buttons 2 and 3 
 		""" 
 		if event.button is 3:
 			# Right click
-			menu = make_menu(self, dragitem)
-			wid = dragitem.get_widget()
-			wid.grab_focus()
+			menu = make_menu(self, item)
+			widget.grab_focus()
 			menu.popup(None,None,None, event.button, event.time)
 			return True
 		return False # Propagate event

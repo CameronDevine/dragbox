@@ -46,9 +46,10 @@ class ItemView(gtk.Bin):
 	A widget to display one drag item
 
 	Signals:
-	activate: Item clicked
-	close: Item close button clicked
-	dragged: Item was dragged successfully
+	activate: Item activated, parameters: item
+	clicked: Item clicked with other button, parameters: item, event
+	close: Item close button clicked, paramters: item
+	dragged: Item was dragged successfully, parameters: item
 	"""
 	__gtype_name__ = "ItemView"
 	
@@ -90,7 +91,13 @@ class ItemView(gtk.Bin):
 		self.__child = hbox
 		self.__child.show_all()
 
+		self.setup_signals()
+
 		self.set_item(item)
+	
+	def setup_signals(self):
+		self.widget.connect("clicked", self._cb_activate )
+		self.widget.connect("button-press-event", self._cb_other_click)
 
 	# common widget-children stuff
 	def do_size_request (self, requisition):
@@ -104,7 +111,13 @@ class ItemView(gtk.Bin):
 	
 	def _cb_close_button(self, widget, event):
 		self.emit("close", self.item)
-
+	
+	def _cb_activate(self, widget):
+		self.emit("activate", self.item)
+	
+	def _cb_other_click(self, widget, event):
+		self.emit("clicked", self.item, event)
+	
 	def get_widget(self):
 		return self.widget
 
@@ -158,6 +171,8 @@ class ItemView(gtk.Bin):
 gobject.type_register(ItemView)
 gobject.signal_new("activate", ItemView, gobject.SIGNAL_RUN_LAST,
 		gobject.TYPE_BOOLEAN, (gobject.TYPE_PYOBJECT, ))
+gobject.signal_new("clicked", ItemView, gobject.SIGNAL_RUN_LAST,
+		gobject.TYPE_BOOLEAN, (gobject.TYPE_PYOBJECT, gobject.TYPE_PYOBJECT))
 gobject.signal_new("close", ItemView, gobject.SIGNAL_RUN_LAST,
 		gobject.TYPE_BOOLEAN, (gobject.TYPE_PYOBJECT, ))
 gobject.signal_new("dragged", ItemView, gobject.SIGNAL_RUN_LAST,
