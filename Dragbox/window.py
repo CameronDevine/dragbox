@@ -192,7 +192,7 @@ class window_controller(object):
 		 
 	def add_dragitem(self, item):
 		""" 
-		Adds a dragitem's widget to the windows main container
+		Adds a dragitem's widget to the window's main container
 
 		@param dragitem: Dragitem to be added 
 		@type dragitem: a dragitem object.   
@@ -229,9 +229,9 @@ class window_controller(object):
 		""" 
 		Callback when something is dropped on the window 
 		""" 
-		wid = drag_context.get_source_widget()
-		#None if from other application
-		if wid:
+		source_widget = drag_context.get_source_widget()
+		if source_widget:
+			# this is an internal drag, do not handle
 			return False
 			
 		if info == TARGET_TYPE_TEXT:
@@ -290,7 +290,6 @@ class window_controller(object):
 	def cb_dragitem_dragged(self, widget, item, success):
 		""" 
 		Callback when drags end 
-		 
 		""" 
 		if not success:	
 			return
@@ -314,7 +313,7 @@ class window_controller(object):
 		""" 
 		Called when a drag item's close button is activated
 		""" 
-		self._remove_child(widget, item)
+		self._remove_dragitem(item)
 
 	def cb_dragitem_click(self, widget, item): 
 		""" 
@@ -327,7 +326,8 @@ class window_controller(object):
 				self._open_file(item)
 				return
 		self._copy_to_clipboard(item)
-	def _copy_to_clipboard(self, dragitem): 
+
+	def _copy_to_clipboard(self, item): 
 		""" 
 		copies the represented object of arg to
 		clipboard 
@@ -337,8 +337,8 @@ class window_controller(object):
 		if owner is not None:
 			return 
 		
-		drag_targets = dragitem.get_targets()
-		clip.set_with_data(drag_targets, self.cb_clipboard_copy, self.cb_clipboard_done, user_data=dragitem) 
+		drag_targets = item.get_targets()
+		clip.set_with_data(drag_targets, self.cb_clipboard_copy, self.cb_clipboard_done, user_data=item) 
 		clip.set_can_store(drag_targets)
 		clip.store() # force immediate retrieval?
 
@@ -403,46 +403,46 @@ class window_controller(object):
 			return True
 		return False
 
-	def cb_menu_copy(self, dragitem): 
+	def cb_menu_copy(self, item): 
 		""" 
-		callback from context menu
-		copies the selected dragitem's representation
+		Copy the selected dragitem's representation
 		""" 
-		self._copy_to_clipboard(dragitem)
-	def cb_menu_cut(self, dragitem): 
+		self._copy_to_clipboard(item)
+
+	def cb_menu_cut(self, item): 
 		""" 
-		callback from context menu
-		copies the selected dragitem's representation
+		Copy the selected dragitem's representation
 		""" 
-		self._copy_to_clipboard(dragitem)
-		self._remove_dragitem(dragitem)
-	def cb_menu_remove(self, widget): 
+		self._copy_to_clipboard(item)
+		self._remove_dragitem(item)
+
+	def cb_menu_remove(self, item): 
 		""" 
-		callback from context menu
-		Removes the selected dragitem 
+		Remove the selected dragitem 
 		""" 
-		self._remove_child(widget)
-	def cb_menu_preferences(self, dragitem): 
+		self._remove_dragitem(item)
+
+	def cb_menu_preferences(self, item): 
 		""" 
-		callback from context menu
-		opens preferences window 
+		Open preferences window 
 		""" 
 		import preferences_controller
 		preferences_controller.shared.show_window()
-	def cb_menu_quit(self, dragitem):
+
+	def cb_menu_quit(self, item):
 		""" 
-		callback from context menu
 		Quits the application 
 		"""  
 		from utils import quit_dragbox 
 		quit_dragbox()
-	def _remove_dragitem_if_gone(self, widget, item): 
+
+	def _remove_dragitem_if_gone(self, item): 
 		exists = item.is_valid()
 		if not exists:
-			self._remove_dragitem(widget, item)
+			self._remove_dragitem(item)
 		return False
 				 	 
-	def _remove_dragitem(self, widget, item): 
+	def _remove_dragitem(self, item): 
 		""" 
 		Finds the child box of the window that
 		contains the dragitem and removes it 
@@ -453,6 +453,7 @@ class window_controller(object):
 			self._remove_child(child)
 		except KeyError:
 			pass
+
 	def _remove_child(self, child):
 		""" 
 		Removes a child of the main container widget
@@ -462,6 +463,7 @@ class window_controller(object):
 		""" 
 		self.vbox.remove(child)
 		self.adjust_window_size(True)
+
 	def cb_stick_pref_changed(client, connection, entry, user_info):
 		""" 
 		Callback from stick preference change
