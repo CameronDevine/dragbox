@@ -479,35 +479,20 @@ class window_controller(object):
 		return False
 
 	def cb_menu_copy(self, item): 
-		""" 
-		Copy the selected dragitem's representation
-		""" 
 		self._copy_to_clipboard(item)
 
 	def cb_menu_cut(self, item): 
-		""" 
-		Copy the selected dragitem's representation
-		""" 
 		self._copy_to_clipboard(item)
 		self._remove_dragitem(item)
 
 	def cb_menu_remove(self, item): 
-		""" 
-		Remove the selected dragitem 
-		""" 
 		self._remove_dragitem(item)
 
 	def cb_menu_preferences(self, item): 
-		""" 
-		Open preferences window 
-		""" 
 		import preferences_controller
 		preferences_controller.shared.show_window()
 
 	def cb_menu_quit(self, item):
-		""" 
-		Quits the application 
-		"""  
 		from utils import quit_dragbox 
 		quit_dragbox()
 
