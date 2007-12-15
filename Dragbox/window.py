@@ -21,7 +21,8 @@ import pygtk
 pygtk.require('2.0')
 import gtk
 
-from dragitem import dragitem, TEXT_TYPE, FILE_TYPE, TARGET_TYPE_TEXT, TARGET_TYPE_URI_LIST
+from dragitem import TEXT_TYPE, FILE_TYPE, TARGET_TYPE_TEXT, TARGET_TYPE_URI_LIST
+import dragitem
 import preferences
 from utils import print_error, print_debug
 
@@ -40,7 +41,8 @@ class window_controller(object):
 		@param cli_flags: CLI options 
 		@type cli_flags: a dictionary object.   
 		""" 
-		self.dragitems = {}
+		self.item_views = {}
+		self.dragitems = []
 		self.cli_flags = cli_flags
 		self.placeholder = None
 		
@@ -173,7 +175,7 @@ class window_controller(object):
 		self.placeholder.show() 
 		self.vbox.add(self.placeholder)
 		 
-	def add_dragitem(self, dragitem):
+	def add_dragitem(self, item):
 		""" 
 		Adds a dragitem's widget to the windows
 		main container
@@ -181,45 +183,20 @@ class window_controller(object):
 		@type dragitem: a dragitem object.   
 		 
 		""" 
-		widget = dragitem.get_widget()
-		if not widget:
-			return
-			
 		# Remove placeholder if there
 		if self.placeholder:
 			self.vbox.remove(self.placeholder)
 			self.placeholder = None 
 				
-		# Create a hbox to contain the dragitem and
-		# a close button on the side
-		hbox = gtk.HBox(False,0)
-		hbox.pack_start(widget, True, True, 0)
-		
-		# close button
-		closebtn = gtk.Button("")
-		image = gtk.Image()
-		image.set_from_stock(gtk.STOCK_CLOSE, gtk.ICON_SIZE_MENU)
-		image.set_padding(0,0)
-		image.set_alignment(0, 0)
-		closebtn.set_image(image)
-		closebtn.set_relief(gtk.RELIEF_NONE)
-		closebtn.connect("clicked", self.cb_close_button, hbox)
-		closebtn.set_property("can-focus", False)
-		closebtn.set_property("height-request", 22)
-		closebtn.set_property("width-request", 22)
-		
-		alignment = gtk.Alignment()
-		alignment.add(closebtn)
-		alignment.set(1, 0, 0, 0)
-		hbox.pack_start(alignment, False,False,0)
-		
+		handle = dragitem.ItemView(item)	
 		# Add the dragitem & close package to main container
-		self.vbox.pack_start(hbox,False,True,0)
+		self.vbox.pack_start(handle, False, True, 0)
 		
-		widget.show()
-		self.dragitems[dragitem] = hbox
-		self._add_dragitem_callbacks(dragitem)
-		self._setup_drag(dragitem)
+		handle.show()
+		self.item_views[item] = handle
+		self.dragitems.append(item)
+		self._add_dragitem_callbacks(handle)
+		self._setup_drag(handle)
 		
 		self.window.show_all()
 		from gobject import timeout_add 
@@ -232,7 +209,6 @@ class window_controller(object):
 		Adds 'clicked' and 'button-press-event' 
 		""" 
 		w = dragitem.get_widget();
-		hbox = self.dragitems[dragitem];
 		
 		w.connect("clicked", self.cb_dragitem_click, dragitem)
 		w.connect("button-press-event", self.cb_dragitem_other_click, dragitem)
@@ -308,7 +284,7 @@ class window_controller(object):
 		user_info = dragitem
 
 		w.drag_source_set(gtk.gdk.BUTTON1_MASK,
-				dragitem.get_targets(),
+				dragitem.get_item().get_targets(),
 				gtk.gdk.ACTION_DEFAULT | gtk.gdk.ACTION_COPY | gtk.gdk.ACTION_MOVE | gtk.gdk.ACTION_LINK)
 		w.connect("drag-data-get", self.cb_drag_send, user_info)
 		w.connect("drag-end", self.cb_drag_end, user_info)
@@ -482,8 +458,9 @@ class window_controller(object):
 		Finds the child box of the window that
 		contains the dragitem and removes it 
 		""" 
+		self.dragitems.remove(dragitem)
 		try:
-			child = self.dragitems.pop(dragitem)
+			child = self.item_views.pop(dragitem)
 			self._remove_child(child)
 		except KeyError:
 			pass

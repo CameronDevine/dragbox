@@ -20,6 +20,7 @@
 import pygtk
 pygtk.require('2.0')
 import gtk
+import gobject
 from os import path
 
 FILE_TYPE = "file"
@@ -33,52 +34,88 @@ text_targets = gtk.target_list_add_text_targets([], TARGET_TYPE_TEXT)
 file_targets = gtk.target_list_add_uri_targets([], TARGET_TYPE_URI_LIST)
 
 
-class dragitem(object):
+def make_item(obj, type):
+	if type == TEXT_TYPE:
+		item = TextItem(obj, type)
+	else:
+		item = FileItem(obj, type)
+	return item
+
+class ItemView(gtk.Bin):
 	"""
-	dragitem object, represents one draggable item
-	
+	A widget to display one drag item
+
+	Signals:
+	activate: Item clicked
+	close: Item close button clicked
+	dragged: Item was dragged successfully
 	"""
+	__gtype_name__ = "ItemView"
 	
-	def __init__(self, obj, type=TEXT_TYPE):
+	def __init__(self, item):
+		"""
+		Create widget for item
+		"""
+		gobject.GObject.__init__(self)
+
 		self.widget = gtk.Button("Placeholder Button", use_underline=False)
 		self.widget.set_relief(gtk.RELIEF_NONE)
 		self.label = self.widget.get_children()[0] #this is a label
 		self.label.set_justify(gtk.JUSTIFY_LEFT)
 
-		if type == TEXT_TYPE:
-			item = Text(obj, type)
-		else:
-			item = File(obj, type)
-		self.set_object(item)
+		# Create a hbox to contain the dragitem and
+		# a close button on the side
+		hbox = gtk.HBox(False,0)
+		hbox.pack_start(self.widget, True, True, 0)
+		
+		# close button
+		closebtn = gtk.Button("")
+		image = gtk.Image()
+		image.set_from_stock(gtk.STOCK_CLOSE, gtk.ICON_SIZE_MENU)
+		image.set_padding(0,0)
+		image.set_alignment(0, 0)
+		closebtn.set_image(image)
+		closebtn.set_relief(gtk.RELIEF_NONE)
+		closebtn.connect("clicked", self._cb_close_button, hbox)
+		closebtn.set_property("can-focus", False)
+		closebtn.set_property("height-request", 22)
+		closebtn.set_property("width-request", 22)
+		
+		alignment = gtk.Alignment()
+		alignment.add(closebtn)
+		alignment.set(1, 0, 0, 0)
+		hbox.pack_start(alignment, False,False,0)
+
+		self.add(hbox)
+		self.__child = hbox
+		self.__child.show_all()
+
+		self.set_item(item)
+
+	# common widget-children stuff
+	def do_size_request (self, requisition):
+		requisition.width, requisition.height = self.__child.size_request ()
+
+	def do_size_allocate (self, allocation):
+		self.__child.size_allocate (allocation)
+
+	def do_forall (self, include_internals, callback, user_data):
+		callback (self.__child, user_data)
+	
+	def _cb_close_button(self, widget, event):
+		self.emit("close", self.item)
 
 	def get_widget(self):
-		"""
-		accessor
-		returns the represented widget
-		
-		"""
 		return self.widget
-	def get_type(self):
-		"""
-		Returns the data type of the represented object
-		"""
-		return self.type
-	def get_targets(self):
-		"""
-		Returns the appropriate drag types for the represented
-		object
-		"""
-		return self.object.get_targets()
 
-	def get_object(self):
-		return self.object
-	def set_object(self, obj):
+	def get_item(self):
+		return self.item
+
+	def set_item(self, obj):
 		"""
-		Setter, sets the represented object
-		on the dragitem
-		
+		Set the represented object
 		"""
-		self.object = obj;
+		self.item = obj;
 		
 		def ellipsize(s, width, mark=".."):
 			"""
@@ -93,8 +130,8 @@ class dragitem(object):
 			tail = (width - mark_len)//2
 			return u"".join((s[:width - tail - mark_len], mark, s[-tail:]))
 		
-		icon = self.object.get_icon()
-		name = self.object.get_name()
+		icon = self.item.get_icon()
+		name = self.item.get_name()
 		if icon:
 			icon_widget = gtk.Image()
 			icon_widget.set_from_pixbuf(icon)
@@ -110,73 +147,23 @@ class dragitem(object):
 		name = u"\n".join(ellipsize(line, line_length) for line in lines)
 		self.widget.set_label(name)
 		
-		tip = self.object.get_description()
+		tip = self.item.get_description()
 		tools = gtk.Tooltips()
 		tools.set_tip(self.widget, tip)
 
 		self.widget.set_alignment(0, 0.5)
-	
-	def write_to_selection(self, selection, target_type):
-		"""
-		Tells the dragitem to write its representation to
-		the selection with the type target_type
-		"""
-		if target_type == TARGET_TYPE_URI_LIST and self.type == FILE_TYPE:
-			uri = self.get_uri()
-			out = [uri]
-			
-			selection.set_uris(out)
-		elif target_type == TARGET_TYPE_TEXT:
-			selection.set_text(self.object, -1)
-		else:
-			from utils import print_error
-			print_error("error with drag types?")
-			
-	def print_to_stdout(self, print_path=False, null_terminate=False):
-		"""
-		Print the represented object to stdout
-		"""
-		from sys import stdout
-		if self.type is TEXT_TYPE:
-			text = self.object
-			stdout.write(text)
-			
-		elif self.type is FILE_TYPE:
-			if print_path:
-				text = self.get_object()
-			else:
-				text = self.get_uri()
-			stdout.write(text)
-		if null_terminate:
-			stdout.write("\0")
-		else:
-			stdout.write("\n")  # print empty line at end of snippet
-		
-	def get_uri(self):
-		"""
-		Returns the uri of the dragitem
-		Throws if not FILE_TYPE
-		"""
-		assert self.type is FILE_TYPE, "check_still_exists called on non-file"
-		from gnomevfs import get_uri_from_local_path
-		uri = get_uri_from_local_path(self.object)
-		return uri
 
-	def get_human_readable(self):
-		"""
-		Returns the preferred readable form of the dragitem
-		"""
-		return str(self.object)
-	def still_exists(self):
-		"""
-		Checks if the represented file still exists
-		returns 0 if it does not exist
-		"""
-		uri = self.get_uri()
-		from gnomevfs import exists
-		return exists(uri)
-
+# gobject set up
+# and signals
+gobject.type_register(ItemView)
+gobject.signal_new("activate", ItemView, gobject.SIGNAL_RUN_LAST,
+		gobject.TYPE_BOOLEAN, (gobject.TYPE_PYOBJECT, ))
+gobject.signal_new("close", ItemView, gobject.SIGNAL_RUN_LAST,
+		gobject.TYPE_BOOLEAN, (gobject.TYPE_PYOBJECT, ))
+gobject.signal_new("dragged", ItemView, gobject.SIGNAL_RUN_LAST,
+		gobject.TYPE_BOOLEAN, (gobject.TYPE_PYOBJECT, ))
 		
+
 class Item (object):
 	maxtiplen = 512
 	def __init__(self, obj, type):
@@ -220,7 +207,7 @@ class Item (object):
 		return str(self.object)
 
 
-class Text (Item):
+class TextItem (Item):
 	def get_name(self):
 		lines = self.object.strip().split("\n", 3)
 		return '"' + "\n".join(lines[:3]) + '"'
@@ -247,7 +234,7 @@ class Text (Item):
 		text = self.object
 		stdout.write(text)
 		
-class File (Item):
+class FileItem (Item):
 	def get_name(self):
 		# find basename of file and display it
 		(pa, item) = path.split(self.object)

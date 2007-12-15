@@ -204,11 +204,11 @@ class dragbox(object):
 		@type flist: a list object.   
 		 
 		""" 
-		from dragitem import dragitem, FILE_TYPE
+		from dragitem import make_item, FILE_TYPE
 		 
 		for f in flist:
 			p = path.abspath(f)
-			d = dragitem(p, FILE_TYPE)
+			d = make_item(p, FILE_TYPE)
 		 	self.wc.add_dragitem(d)
 	def add_texts(self, tlist):
 		""" 
@@ -217,10 +217,10 @@ class dragbox(object):
 		@type tlist: a list object.   
 		 
 		""" 
-		from dragitem import dragitem, TEXT_TYPE
+		from dragitem import make_item, TEXT_TYPE
 		 
 		for t in tlist:
-			d = dragitem(t, TEXT_TYPE)
+			d = make_item(t, TEXT_TYPE)
 			self.wc.add_dragitem(d)
 	def activate_application(self):
 		""" 
