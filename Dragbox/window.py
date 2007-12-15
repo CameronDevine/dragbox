@@ -352,17 +352,22 @@ class WindowController(object):
 		child = self.item_views.pop(item)
 		self._remove_child(child)
 
-	def _remove_child(self, child):
+	def _remove_child(self, child, resize=True):
 		""" 
 		Removes a child of the main container widget
-		@param child: the hbox child to be removed 
-		@type child: a widget object.   
-		 
+
+		child: the hbox child to be removed, a widget
 		""" 
 		self.vbox.remove(child)
-		self.adjust_window_size(True)
+		if resize:
+			self.adjust_window_size(shrink=True)
 	
 	def full_refresh(self):
+		"""
+		Refresh widget list
+		"""
+		for view in self.item_views.values():
+			self._remove_child(view, resize=False)
 		for item in self.item_control.get_items():
 			self.add_dragitem(item, lazily=True)
 		gobject.timeout_add(50, self.adjust_window_size)
