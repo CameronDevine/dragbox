@@ -33,7 +33,6 @@ TARGET_TYPE_URI_LIST = 81
 text_targets = gtk.target_list_add_text_targets([], TARGET_TYPE_TEXT)
 file_targets = gtk.target_list_add_uri_targets([], TARGET_TYPE_URI_LIST)
 
-
 def make_item(obj, type):
 	if type == TEXT_TYPE:
 		item = TextItem(obj, type)

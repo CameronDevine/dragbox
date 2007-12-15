@@ -210,20 +210,14 @@ class window_controller(object):
 		stick = preferences.get_bool("stick", if_none=True)
 		if stick: 
 			self.window.stick()		
-		
-	def win_delete_event(self, event, more):
-		""" 
-		window close callback 
-		""" 
-		return False
 	
-	def win_destroy(self, event): 
+	def quit_all(self, ignored=None):
 		""" 
 		terminate the main loop on window destroy event
 		""" 
 		from utils import quit_dragbox 
 		quit_dragbox()
-	
+		
 	def create_window(self, name=None):
 		"""
 		create a new window 
@@ -232,8 +226,7 @@ class window_controller(object):
 		if name:
 			self.window.set_title(name)
     
-		self.window.connect("delete_event", self.win_delete_event)
-		self.window.connect("destroy", self.win_destroy)
+		self.window.connect("destroy", self.quit_all)
 		self.window.connect("button-press-event", self.cb_window_click)
 
 		self.vbox = gtk.VBox(False, 0)
@@ -248,7 +241,6 @@ class window_controller(object):
 		
 		# Add placeholder for newbies
 		self.make_placeholder() 
-		
 		pixbuf = self.window.render_icon(gtk.STOCK_DND_MULTIPLE, gtk.ICON_SIZE_DIALOG)
 		self.window.set_icon(pixbuf)
 		
@@ -397,9 +389,11 @@ class window_controller(object):
 		# Make one quick and one slow to catch it all!
 		if item.get_type() == FILE_TYPE:
 			from gobject import timeout_add
+
+			check_valid = lambda wid, item: self.item_control.check_if_valid(item)  
 			# Wait 0.1s and 3.0s
-			timeout_add(100, self.item_control.check_if_valid(item), widget, item)
-			timeout_add(3000, self.item_control.check_if_valid(item), widget, item)
+			timeout_add(100, check_valid, widget, item)
+			timeout_add(3000, check_valid, widget, item)
 
 	def cb_close_button(self, widget, item): 
 		""" 
@@ -460,8 +454,6 @@ class window_controller(object):
 	def cb_clipboard_done(self, clipboard, user_data=None):
 		""" 
 		callback when clipboard is relaxed
-
-		currently does nothing 
 		""" 
 		pass
 		
@@ -490,22 +482,17 @@ class window_controller(object):
 		def prefs(item):
 			import preferences_controller
 			preferences_controller.shared.show_window()
-		def quit(item):
-			from utils import quit_dragbox 
-			quit_dragbox()
 		def copy_item(item):
 			self._copy_to_clipboard(item)
-
 		def cut_item(item):
 			self._copy_to_clipboard(item)
 			self.item_control.remove_item(item)
-
 		def remove_item(item):
 			self.item_control.remove_item(item)
 
 		std = [
 			(gtk.STOCK_PREFERENCES, prefs),
-			(gtk.STOCK_QUIT, quit)
+			(gtk.STOCK_QUIT, self.quit_all)
 			]
 		edit_items = [
 			(gtk.STOCK_COPY, copy_item), 
