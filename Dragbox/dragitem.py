@@ -269,13 +269,12 @@ class TextItem (Item):
 	def get_targets(self):
 		return text_targets
 
-	def print_to_stdout(self, print_path=False, null_terminate=False):
+	def print_to(self, stream=None, print_path=False, null_terminate=False):
 		"""
-		Print the represented object to stdout
+		Print the represented object
 		"""
-		from sys import stdout
 		text = self.object
-		stdout.write(text)
+		print >>stream, text
 		
 class FileItem (Item):
 	def __init__(self, obj):
@@ -309,21 +308,20 @@ class FileItem (Item):
 		else:
 			return super(FileItem, self).write_to_selection(selection, target_type)
 			
-	def print_to_stdout(self, print_path=False, null_terminate=False):
+	def print_to(self, stream=None, print_path=False, null_terminate=False):
 		"""
-		Print the represented object to stdout
+		Print the represented object
 		"""
-		from sys import stdout
 		if print_path:
 			text = self.object
 		else:
 			text = self.get_uri()
-		stdout.write(text)
 		if null_terminate:
-			stdout.write("\0")
+			end = "\0"
 		else:
-			stdout.write("\n")  # print empty line at end of snippet
-		
+			end = "\n"
+		print >>stream, text + end,
+
 	def get_uri(self):
 		"""
 		Returns the uri of the dragitem
@@ -341,3 +339,4 @@ class FileItem (Item):
 		uri = self.get_uri()
 		from gnomevfs import exists
 		return exists(uri)
+

@@ -136,7 +136,7 @@ class DataController (gobject.GObject):
 		paths = self.cli_flags.get("paths", True)
 		null = self.cli_flags.get("null", False)
 		if not quiet:
-			item.print_to_stdout(print_path=paths, null_terminate=null)
+			item.print_to(print_path=paths, null_terminate=null)
 		self.store.append(item)
 		self.emit("item-added", item)
 	
