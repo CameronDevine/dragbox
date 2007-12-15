@@ -34,10 +34,10 @@ text_targets = gtk.target_list_add_text_targets([], TARGET_TYPE_TEXT)
 file_targets = gtk.target_list_add_uri_targets([], TARGET_TYPE_URI_LIST)
 
 def make_item(obj, type):
-	if type == TEXT_TYPE:
-		item = TextItem(obj, type)
+	if type == FILE_TYPE:
+		item = FileItem(obj)
 	else:
-		item = FileItem(obj, type)
+		item = TextItem(obj)
 	return item
 
 class ItemView(gtk.Bin):
@@ -259,6 +259,9 @@ class Item (object):
 		return str(self.object)
 
 class TextItem (Item):
+	def __init__(self, obj):
+		super(TextItem, self).__init__(obj, TEXT_TYPE)
+
 	def get_name(self):
 		lines = self.object.strip().split("\n", 3)
 		return '"' + "\n".join(lines[:3]) + '"'
@@ -275,6 +278,9 @@ class TextItem (Item):
 		stdout.write(text)
 		
 class FileItem (Item):
+	def __init__(self, obj):
+		super(FileItem, self).__init__(obj, FILE_TYPE)
+
 	def get_name(self):
 		# find basename of file and display it
 		(pa, item) = path.split(self.object)
