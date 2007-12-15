@@ -20,17 +20,25 @@
 import pygtk
 pygtk.require('2.0')
 import gtk
+import gobject
 
 from dragitem import TEXT_TYPE, FILE_TYPE, TARGET_TYPE_TEXT, TARGET_TYPE_URI_LIST
 import dragitem
 import preferences
 from utils import print_error, print_debug
 
-class Store (object):
+class Store (gobject.GObject):
 	"""
 	Data model for the collection of drag items
+
+	Signals:
+	item-added: parameters: added Item
+	item-removed: parameters: removed Item
+	full-refresh: all of store should be reloaded. no parameters
 	"""
+	__gtype_name__ = "Store"
 	def __init__(self):
+		super(Store, self).__init__()
 		self.items = []
 
 	def __contains__(self, item):
@@ -41,9 +49,23 @@ class Store (object):
 	
 	def append(self, item):
 		self.items.append(item)
+		self.emit("item-added", item)
 	
 	def remove(self, item):
 		self.items.remove(item)
+		self.emit("item-removed", item)
+
+gobject.type_register(Store)
+gobject.signal_new("item-added", Store, gobject.SIGNAL_RUN_LAST,
+		gobject.TYPE_BOOLEAN, (gobject.TYPE_PYOBJECT, ))
+gobject.signal_new("item-removed", Store, gobject.SIGNAL_RUN_LAST,
+		gobject.TYPE_BOOLEAN, (gobject.TYPE_PYOBJECT, ))
+gobject.signal_new("full-refresh", Store, gobject.SIGNAL_RUN_LAST,
+		gobject.TYPE_BOOLEAN, ())
+
+class DataController (object):
+	def __init__(self, store):
+		self.store = store
 
 class window_controller(object):
 	"""
@@ -53,13 +75,13 @@ class window_controller(object):
 	Handles drag-and-drop and copy and paste
 	Handles pop-up menus
 	"""
-	def __init__(self, cli_flags):
+	def __init__(self, store, cli_flags):
 		""" 
 		@param cli_flags: CLI options 
 		@type cli_flags: a dictionary object.   
 		""" 
 		self.item_views = {}
-		self.item_store = Store()
+		self.item_store = store
 		self.cli_flags = cli_flags
 		self.placeholder = None
 		
@@ -67,6 +89,7 @@ class window_controller(object):
 		self.create_window(title)
 		
 		preferences.notify_add("stick", self.cb_stick_pref_changed)
+		store.connect("item-removed", self.cb_dragitem_removed)
 	
 	def show_window(self):
 		"""
@@ -96,15 +119,12 @@ class window_controller(object):
 	def win_delete_event(self, event, more):
 		""" 
 		window close callback 
-		 
 		""" 
 		return False
 	
 	def win_destroy(self, event): 
 		""" 
-		window destroy callback
-		terminates the GTK main loop 
-		
+		terminate the main loop on window destroy event
 		""" 
 		from utils import quit_dragbox 
 		quit_dragbox()
@@ -260,6 +280,7 @@ class window_controller(object):
 				d.print_to_stdout(null_terminate=null)
 			return True
 		return None
+
 	def _get_files_from_selection(self, selection_data):
 		""" 
 		internal method to handle dropped files 
@@ -448,11 +469,13 @@ class window_controller(object):
 		contains the dragitem and removes it 
 		""" 
 		self.item_store.remove(item)
-		try:
-			child = self.item_views.pop(item)
-			self._remove_child(child)
-		except KeyError:
-			pass
+	
+	def cb_dragitem_removed(self, store, item):
+		"""
+		Handle dragitem removal
+		"""
+		child = self.item_views.pop(item)
+		self._remove_child(child)
 
 	def _remove_child(self, child):
 		""" 

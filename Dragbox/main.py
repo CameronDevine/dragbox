@@ -58,7 +58,9 @@ class dragbox(object):
 				raise SystemExit
 				
 		from window import window_controller
-		self.wc = window_controller(cli_flags)
+		from window import Store
+		store = Store()
+		self.wc = window_controller(store, cli_flags)
 		self.add_files(files)
 		self.add_texts(texts)
 		

@@ -57,7 +57,6 @@ class ItemView(gtk.Bin):
 		"""
 		Create widget for item
 		"""
-		#gobject.GObject.__init__(self)
 		super(ItemView, self).__init__()
 
 		self.button = gtk.Button("Placeholder Button", use_underline=False)
