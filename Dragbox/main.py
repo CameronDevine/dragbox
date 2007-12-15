@@ -62,8 +62,9 @@ class dragbox(object):
 		self.data = DataController(cli_flags)
 		self.add_files(files)
 		self.add_texts(texts)
-		self.wc = window_controller(self.data, cli_flags)
 		
+		window_title = cli_flags.get("window-title", "Dragbox")
+		self.wc = window_controller(self.data, window_title)
 		self.wc.ready_window()
 		try:
 			from gtk import main

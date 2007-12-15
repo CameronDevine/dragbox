@@ -195,8 +195,6 @@ class ItemView(gtk.Bin):
 		
 		self.button.set_alignment(0, 0.5)
 
-# gobject set up
-# and signals
 gobject.type_register(ItemView)
 gobject.signal_new("activate", ItemView, gobject.SIGNAL_RUN_LAST,
 		gobject.TYPE_BOOLEAN, (gobject.TYPE_PYOBJECT, ))
@@ -207,7 +205,6 @@ gobject.signal_new("close", ItemView, gobject.SIGNAL_RUN_LAST,
 gobject.signal_new("dragged", ItemView, gobject.SIGNAL_RUN_LAST,
 		gobject.TYPE_BOOLEAN, (gobject.TYPE_PYOBJECT, gobject.TYPE_INT))
 		
-
 class Item (object):
 	maxtiplen = 512
 	def __init__(self, obj, type):

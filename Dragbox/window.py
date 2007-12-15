@@ -117,12 +117,12 @@ class DataController (gobject.GObject):
 		for f in files:
 			try:
 				data = get_local_path_from_uri(f)
-				type = FILE_TYPE
+				data_type = FILE_TYPE
 			except:
 				data = f
-				type = TEXT_TYPE	
+				data_type = TEXT_TYPE
 			if data:
-				self._handle_new_item(data, type)
+				self._handle_new_item(data, data_type)
 		return True
 
 	def _handle_new_item(self, data, type):
@@ -173,18 +173,13 @@ class window_controller(object):
 	Handles drag-and-drop and copy and paste
 	Handles pop-up menus
 	"""
-	def __init__(self, controller, cli_flags):
+	def __init__(self, controller, window_title):
 		""" 
-		@param cli_flags: CLI options 
-		@type cli_flags: a dictionary object.   
 		""" 
 		self.item_views = {}
 		self.item_control = controller
-		self.cli_flags = cli_flags
 		self.placeholder = None
-		
-		title = self.cli_flags.get("window-title", "Dragbox")
-		self.create_window(title)
+		self.create_window(window_title)
 		
 		preferences.notify_add("stick", self.cb_stick_pref_changed)
 		controller.setup_listener(self)
@@ -444,7 +439,6 @@ class window_controller(object):
 		""" 
 		callback called when clipboard copy data is retrieved 
 		""" 
-		
 		dragitem = user_data
 		if dragitem:
 			dragitem.write_to_selection(selectiondata, target_type)
