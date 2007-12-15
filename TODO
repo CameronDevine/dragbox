@@ -9,13 +9,16 @@ Wishlist
 * "--paste" switch, dumps contents of a running dragbox to stdout
 * Save on exit, restore on launch
 * IconView for displaying it all?
-* --force-file make everything a file, dump text and raw data to tmpfiles and output the path to that
+* --force-file make everything a file, dump text and raw data to tmpfiles
+  and output the path to that
 * --window-name settable window name (useful for scripts)
-* -x, --write-on-exit only write to stdout what remains when the window is closed
+* -x, --write-on-exit only write to stdout what remains when the window is
+  closed
 * --async, opposite of --write-on-exit
 * Add menu and/or toolbar (if appropriate)
 * Systray icon! (wished by oskude-zocken) Alltray enough?
-* Double-click to run files, all files copy on single-click. This goes together with the IconView suggestion
+* Double-click to run files, all files copy on single-click. This goes
+  together with the IconView suggestion
 * --color to set background color
 * Cur layout (vert list) but multi-column
 
@@ -24,11 +27,14 @@ For future release
 * Add slider preference for icon size
 * Add preference for which clipboard to copy to when clicking
 * Icons distinguishing text and file and image datatypes
-* Think about maybe adding a new model layer/class that handles the dragitem collection
-* Accept ALL kinds of dragged datatypes as a special TYPE_DATA type, and images as some image type
+* Think about maybe adding a new model layer/class that handles the dragitem
+  collection
+* Accept ALL kinds of dragged datatypes as a special TYPE_DATA type, and
+  images as some image type
 * Accept copy and paste in the window
 * Use dbus extensively
-* Implement --name flag to switch it's dbus name so you can have many different dragboxes!
+* Implement --name flag to switch it's dbus name so you can have many
+  different dragboxes!
 
 For next release
 
@@ -44,3 +50,4 @@ RELEASE PLANNING
 
 * make dbus a non-opitonal dependency
 
+ vim: tw=76
