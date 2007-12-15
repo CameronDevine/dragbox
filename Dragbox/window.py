@@ -79,7 +79,7 @@ class DataController (gobject.GObject):
 		self.connect("full-refresh", listener.full_refresh)
 		if self.store:
 			listener.full_refresh()
-	
+
 	def handle_drop_data(self, info, selection_data):
 		"""
 		Handle incoming drop data
@@ -257,12 +257,14 @@ class WindowController(object):
 		maxheight = 500
 		
 		win = self.window
-		widget = self.vbox.get_parent() #The viewport in the scrollbox
+		# display new items
+		win.show_all()
 		scrollbox = self.window.get_child()
+		widget = scrollbox.get_child()
 		(oldw, oldh) = win.get_size()
 		(w, h) = widget.size_request()
 		
-		if w < 10:
+		if not self.item_views:
 			# Empty
 			self.make_placeholder()
 			return  
@@ -321,8 +323,7 @@ class WindowController(object):
 		""" 
 		Adds a dragitem's widget to the window's main container
 
-		@param dragitem: Dragitem to be added 
-		@type dragitem: a dragitem object.   
+		item: Item to be added
 		lazily: if True, don't refresh after adding
 		""" 
 		# Remove placeholder if there
@@ -334,11 +335,10 @@ class WindowController(object):
 		# Add the dragitem & close package to main container
 		self.vbox.pack_start(handle, False, True, 0)
 		
-		handle.show()
 		self.item_views[item] = handle
 		self._add_dragitem_callbacks(handle)
 		
-		self.window.show_all()
+		# postpone showing added widget until .adjust_window_size
 		if not lazily:
 			from gobject import timeout_add 
 			timeout_add(50, self.adjust_window_size)
