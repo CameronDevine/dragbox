@@ -18,7 +18,7 @@
 # USA 
 
 import pygtk
-pygtk.require('2.0') 
+pygtk.require('2.0')
 import gtk
 from os import path
 
@@ -39,55 +39,52 @@ class dragitem(object):
 	
 	"""
 	
-	def __init__(self, obj, type=TEXT_TYPE): 
+	def __init__(self, obj, type=TEXT_TYPE):
 		self.widget = gtk.Button("Placeholder Button", use_underline=False)
 		self.widget.set_relief(gtk.RELIEF_NONE)
-		label = self.widget.get_children()[0] #this is a label
-		label.set_justify(gtk.JUSTIFY_LEFT)
+		self.label = self.widget.get_children()[0] #this is a label
+		self.label.set_justify(gtk.JUSTIFY_LEFT)
 
-		self.set_object(obj, type)
-	def get_widget(self): 
-		""" 
+		if type == TEXT_TYPE:
+			item = Text(obj, type)
+		else:
+			item = File(obj, type)
+		self.set_object(item)
+
+	def get_widget(self):
+		"""
 		accessor
-		returns the represented widget 
-		 
-		""" 
+		returns the represented widget
+		
+		"""
 		return self.widget
 	def get_type(self):
-		""" 
-		Returns the data type of the represented object 
-		""" 
+		"""
+		Returns the data type of the represented object
+		"""
 		return self.type
 	def get_targets(self):
-		""" 
-		Returns the appropriate drag types for the represented 
-		object 
-		"""  
-		if self.type is TEXT_TYPE:
-			return text_targets
-		elif self.type is FILE_TYPE: 
-			return file_targets	+ text_targets  
+		"""
+		Returns the appropriate drag types for the represented
+		object
+		"""
+		return self.object.get_targets()
 
-	def get_object(self): 
+	def get_object(self):
 		return self.object
-	def set_object(self, obj, type=TEXT_TYPE):
-		""" 
+	def set_object(self, obj):
+		"""
 		Setter, sets the represented object
-		on the dragitem 
-		 
-		""" 
+		on the dragitem
+		
+		"""
 		self.object = obj;
-		self.type = type
-		name = obj;
-
-		line_length = 35
-		text_length = 10 + line_length #extra len for text items
 		
 		def ellipsize(s, width, mark=".."):
 			"""
-			Ellipsize (middle of) string s to width using mark
+			ellipsize (middle of) string s to width using mark
 
-			For example ellipsize("python for all", 7, "..")
+			for example ellipsize("python for all", 7, "..")
 			produces "pyt..ll"
 			"""
 			if len(s) < width:
@@ -96,49 +93,35 @@ class dragitem(object):
 			tail = (width - mark_len)//2
 			return u"".join((s[:width - tail - mark_len], mark, s[-tail:]))
 		
-		if type is FILE_TYPE:
-			# find basename of file and display it
-			(pa, item) = path.split(self.object)
-			if not item: item = pa;
-			name = item
-			name = ellipsize(name, line_length, mark="...")
-			#workaround underline bug
-			name = name.replace("_", "__")
-		else:
-			# display first few lines of the text
-			# and ellipsize them separately if needed
-			lines = name.strip().split("\n", 3)
-			name = u"\n".join(ellipsize(line, text_length)
-					for line in lines[:3])
-			name = "\"" + name + "\""
-		  
-		self.widget.set_label(name)
-		#does not appear to work
-		#self.widget.set_use_underline(False)
-		
-		maxtiplen = 512
-		tip = obj
-		if len(tip) > maxtiplen:
-			message = "\nContinued: %.1f KiB text total" % (len(tip)/1024.0)
-			tip = tip[:maxtiplen] + "  [...]" + message
-		tools = gtk.Tooltips()
-		tools.set_tip(self.widget, tip)
-
-		if type is FILE_TYPE:
-			from utils import get_icon_for_uri
-			uri = self.get_uri()
-			icon = get_icon_for_uri(uri, icon_size=48)
+		icon = self.object.get_icon()
+		name = self.object.get_name()
+		if icon:
 			icon_widget = gtk.Image()
 			icon_widget.set_from_pixbuf(icon)
 			self.widget.set_image(icon_widget)
+
+			line_length = 35
+			# work around underline bug
+			name = name.replace("_", "__")
+		else:
+			line_length = 45
+
+		lines = name.split("\n")
+		name = u"\n".join(ellipsize(line, line_length) for line in lines)
+		self.widget.set_label(name)
+		
+		tip = self.object.get_description()
+		tools = gtk.Tooltips()
+		tools.set_tip(self.widget, tip)
+
 		self.widget.set_alignment(0, 0.5)
 	
 	def write_to_selection(self, selection, target_type):
-		""" 
-		Tells the dragitem to write its representation to 
-		the selection with the type target_type 
-		""" 
-		if target_type == TARGET_TYPE_URI_LIST and self.type == FILE_TYPE: 
+		"""
+		Tells the dragitem to write its representation to
+		the selection with the type target_type
+		"""
+		if target_type == TARGET_TYPE_URI_LIST and self.type == FILE_TYPE:
 			uri = self.get_uri()
 			out = [uri]
 			
@@ -146,14 +129,14 @@ class dragitem(object):
 		elif target_type == TARGET_TYPE_TEXT:
 			selection.set_text(self.object, -1)
 		else:
-			from utils import print_error 
+			from utils import print_error
 			print_error("error with drag types?")
 			
 	def print_to_stdout(self, print_path=False, null_terminate=False):
-		""" 
-		Print the represented object to stdout 
 		"""
-		from sys import stdout 
+		Print the represented object to stdout
+		"""
+		from sys import stdout
 		if self.type is TEXT_TYPE:
 			text = self.object
 			stdout.write(text)
@@ -169,26 +152,160 @@ class dragitem(object):
 		else:
 			stdout.write("\n")  # print empty line at end of snippet
 		
-	def get_uri(self): 
-		""" 
+	def get_uri(self):
+		"""
 		Returns the uri of the dragitem
-		Throws if not FILE_TYPE 
-		""" 
+		Throws if not FILE_TYPE
+		"""
 		assert self.type is FILE_TYPE, "check_still_exists called on non-file"
 		from gnomevfs import get_uri_from_local_path
 		uri = get_uri_from_local_path(self.object)
-		return uri 
-	def get_human_readable(self): 
-		""" 
+		return uri
+
+	def get_human_readable(self):
+		"""
 		Returns the preferred readable form of the dragitem
-		""" 
+		"""
 		return str(self.object)
 	def still_exists(self):
-		""" 
+		"""
 		Checks if the represented file still exists
-		returns 0 if it does not exist 
-		""" 
+		returns 0 if it does not exist
+		"""
 		uri = self.get_uri()
 		from gnomevfs import exists
-		return exists(uri) 
-		 
+		return exists(uri)
+
+		
+class Item (object):
+	maxtiplen = 512
+	def __init__(self, obj, type):
+		self.object = obj
+		self.type = type
+	
+	def get_type(self):
+		return self.type
+	
+	def get_description(self):
+		"""
+		Return a long description
+
+		Normally this is the tooltip text
+		"""
+		tip = self.object
+		if len(tip) > self.maxtiplen:
+			message = "\nContinued: %.1f KiB text total" % (len(tip)/1024.0)
+			tip = tip[:self.maxtiplen] + "  [...]" + message
+		return tip
+
+	def get_name(self):
+		"""
+		Return short description
+		"""
+		pass
+
+	def get_icon(self):
+		"""
+		Return an icon as a pixbuf or None
+		"""
+		return None
+
+	def is_valid(self):
+		return True
+
+	def get_human_readable(self):
+		"""
+		Returns the preferred readable form of the dragitem
+		"""
+		return str(self.object)
+
+
+class Text (Item):
+	def get_name(self):
+		lines = self.object.strip().split("\n", 3)
+		return '"' + "\n".join(lines[:3]) + '"'
+
+	def get_targets(self):
+		return text_targets
+
+	def write_to_selection(self, selection, target_type):
+		"""
+		Tells the dragitem to write its representation to
+		the selection with the type target_type
+		"""
+		if target_type == TARGET_TYPE_TEXT:
+			selection.set_text(self.object, -1)
+		else:
+			from utils import print_error
+			print_error("error with drag types?")
+			
+	def print_to_stdout(self, print_path=False, null_terminate=False):
+		"""
+		Print the represented object to stdout
+		"""
+		from sys import stdout
+		text = self.object
+		stdout.write(text)
+		
+class File (Item):
+	def get_name(self):
+		# find basename of file and display it
+		(pa, item) = path.split(self.object)
+		if not item: item = pa;
+		return item
+
+	def get_icon(self):
+		from utils import get_icon_for_uri
+		uri = self.get_uri()
+		icon = get_icon_for_uri(uri, icon_size=48)
+		return icon
+	
+	def get_targets(self):
+		return text_targets + file_targets
+
+	def write_to_selection(self, selection, target_type):
+		"""
+		Tells the dragitem to write its representation to
+		the selection with the type target_type
+		"""
+		if target_type == TARGET_TYPE_URI_LIST and self.type == FILE_TYPE:
+			uri = self.get_uri()
+			out = [uri]
+			
+			selection.set_uris(out)
+		else:
+			from utils import print_error
+			print_error("error with drag types?")
+			
+	def print_to_stdout(self, print_path=False, null_terminate=False):
+		"""
+		Print the represented object to stdout
+		"""
+		from sys import stdout
+		if print_path:
+			text = self.get_object()
+		else:
+			text = self.get_uri()
+		stdout.write(text)
+		if null_terminate:
+			stdout.write("\0")
+		else:
+			stdout.write("\n")  # print empty line at end of snippet
+		
+	def get_uri(self):
+		"""
+		Returns the uri of the dragitem
+		Throws if not FILE_TYPE
+		"""
+		from gnomevfs import get_uri_from_local_path
+		uri = get_uri_from_local_path(self.object)
+		return uri
+
+	def is_valid(self):
+		"""
+		Checks if the represented file still exists
+		returns 0 if it does not exist
+		"""
+		uri = self.get_uri()
+		from gnomevfs import exists
+		return exists(uri)
