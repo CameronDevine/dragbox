@@ -165,13 +165,13 @@ gobject.signal_new("item-removed", DataController, gobject.SIGNAL_RUN_LAST,
 gobject.signal_new("full-refresh", DataController, gobject.SIGNAL_RUN_LAST,
 		gobject.TYPE_BOOLEAN, ())
 
-class window_controller(object):
+class WindowController(object):
 	"""
 	Dragbox' window controller object
-	Keeps track of a window, a list of dragitem
-	
-	Handles drag-and-drop and copy and paste
-	Handles pop-up menus
+
+	Listens to signals for added or removed items and
+	displays them in the main window. Handles the pop-up
+	menu.
 	"""
 	def __init__(self, controller, window_title):
 		""" 

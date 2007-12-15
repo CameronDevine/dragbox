@@ -57,14 +57,13 @@ class dragbox(object):
 			if pid:
 				raise SystemExit
 				
-		from window import window_controller
-		from window import DataController
+		from window import WindowController, DataController
 		self.data = DataController(cli_flags)
 		self.add_files(files)
 		self.add_texts(texts)
 		
 		window_title = cli_flags.get("window-title", "Dragbox")
-		self.wc = window_controller(self.data, window_title)
+		self.wc = WindowController(self.data, window_title)
 		self.wc.ready_window()
 		try:
 			from gtk import main
