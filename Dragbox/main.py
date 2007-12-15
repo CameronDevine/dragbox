@@ -64,8 +64,10 @@ class dragbox(object):
 		self.add_texts(texts)
 		self.wc = window_controller(self.data, cli_flags)
 		
+		self.wc.ready_window()
 		try:
-			self.wc.run_window()
+			from gtk import main
+			main()
 		except KeyboardInterrupt:
 			# catch ctrl-c and exit nicely
 			raise SystemExit

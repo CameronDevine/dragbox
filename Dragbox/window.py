@@ -165,7 +165,6 @@ gobject.signal_new("item-removed", DataController, gobject.SIGNAL_RUN_LAST,
 gobject.signal_new("full-refresh", DataController, gobject.SIGNAL_RUN_LAST,
 		gobject.TYPE_BOOLEAN, ())
 
-
 class window_controller(object):
 	"""
 	Dragbox' window controller object
@@ -198,12 +197,11 @@ class window_controller(object):
 		self.window.present()
 		self.window.window.focus()
 		
-	def run_window(self): 
+	def ready_window(self): 
 		""" 
-		Shows the controlled window,
-		sets window properties and starts the
-		GTK main loop
-		 
+		Shows the controlled window
+		
+		sets window properties
 		""" 
         # show it all
 		self.window.show_all()
@@ -212,8 +210,6 @@ class window_controller(object):
 		stick = preferences.get_bool("stick", if_none=True)
 		if stick: 
 			self.window.stick()		
-		
-		gtk.main()
 		
 	def win_delete_event(self, event, more):
 		""" 
@@ -330,7 +326,6 @@ class window_controller(object):
 		self.adjust_window_size(True)
 	
 	def full_refresh(self):
-		print "Full refresh (not implemented)"
 		for item in self.item_control.get_items():
 			self.add_dragitem(item, lazily=True)
 		gobject.timeout_add(50, self.adjust_window_size)
@@ -379,7 +374,7 @@ class window_controller(object):
 			# this is an internal drag, do not handle
 			return False
 			
-		if not self.data_controller.handle_drop_data(info, selection_data):
+		if not self.item_control.handle_drop_data(info, selection_data):
 			print_error("Drop data not handled")
 			return
 		drag_context.finish(True, False, timestamp)  #Finished w succ
@@ -394,7 +389,7 @@ class window_controller(object):
 		# check if we should remove anyways
 		remove = preferences.get_bool("remove", False)
 		if remove:
-			self._remove_dragitem(widget, item)
+			self.item_control.remove_item(item)
 			return
 		
 		# Remove if it's a move action and it moved
@@ -403,14 +398,14 @@ class window_controller(object):
 		if item.get_type() == FILE_TYPE:
 			from gobject import timeout_add
 			# Wait 0.1s and 3.0s
-			timeout_add(100, self._remove_dragitem_if_gone, widget, item)
-			timeout_add(3000, self._remove_dragitem_if_gone, widget, item)
+			timeout_add(100, self.item_control.check_if_valid(item), widget, item)
+			timeout_add(3000, self.item_control.check_if_valid(item), widget, item)
 
 	def cb_close_button(self, widget, item): 
 		""" 
 		Called when a drag item's close button is activated
-		""" 
-		self._remove_dragitem(item)
+		"""
+		self.item_control.remove_item(item)
 
 	def cb_dragitem_click(self, widget, item): 
 		""" 
@@ -476,11 +471,7 @@ class window_controller(object):
 		handles mouse buttons 2 and 3 
 		""" 
 		if event.button is 3:
-			# Right click
-			menu = make_menu(self, item)
-			widget.grab_focus()
-			menu.popup(None,None,None, event.button, event.time)
-			return True
+			return self._popup_menu(widget, event, item)
 		# Propagate event
 		return False
 
@@ -489,47 +480,54 @@ class window_controller(object):
 		Callback from button click in window
 		handles popup menu  
 		""" 
-		if event.button is 3:
-			# Right click
-			menu = make_window_menu(self, None)
-			menu.popup(None,None,None, event.button, event.time)
-			return True
 		if event.button is 2:
-			(x,y) = event.get_root_coords()
-			self.window.begin_move_drag(event.button, int(x), int(y), event.time)
-			return True
+			return self._handle_move_drag(event)
+		if event.button is 3:
+			return self._popup_menu(widget, event)
 		return False
 
-	def cb_menu_copy(self, item): 
-		self._copy_to_clipboard(item)
+	def _popup_menu(self, widget, event, item=None):
+		def prefs(item):
+			import preferences_controller
+			preferences_controller.shared.show_window()
+		def quit(item):
+			from utils import quit_dragbox 
+			quit_dragbox()
+		def copy_item(item):
+			self._copy_to_clipboard(item)
 
-	def cb_menu_cut(self, item): 
-		self._copy_to_clipboard(item)
-		self._remove_dragitem(item)
+		def cut_item(item):
+			self._copy_to_clipboard(item)
+			self.item_control.remove_item(item)
 
-	def cb_menu_remove(self, item): 
-		self._remove_dragitem(item)
+		def remove_item(item):
+			self.item_control.remove_item(item)
 
-	def cb_menu_preferences(self, item): 
-		import preferences_controller
-		preferences_controller.shared.show_window()
+		std = [
+			(gtk.STOCK_PREFERENCES, prefs),
+			(gtk.STOCK_QUIT, quit)
+			]
+		edit_items = [
+			(gtk.STOCK_COPY, copy_item), 
+			(gtk.STOCK_CUT, cut_item),
+			(gtk.STOCK_DELETE, remove_item),
+			(None, None) # Separator 
+			]
+		if item:
+			menu_items = edit_items + std
+		else:
+			menu_items = std
+		menu = _make_menu(menu_items, item)
 
-	def cb_menu_quit(self, item):
-		from utils import quit_dragbox 
-		quit_dragbox()
+		widget.grab_focus()
+		# Right click
+		menu.popup(None,None,None, event.button, event.time)
+		return True
 
-	def _remove_dragitem_if_gone(self, item): 
-		exists = item.is_valid()
-		if not exists:
-			self._remove_dragitem(item)
-		return False
-				 	 
-	def _remove_dragitem(self, item): 
-		""" 
-		Finds the child box of the window that
-		contains the dragitem and removes it 
-		""" 
-		self.item_control.remove_item(item)
+	def _handle_move_drag(self, event):
+		(x,y) = event.get_root_coords()
+		self.window.begin_move_drag(event.button, int(x), int(y), event.time)
+		return True
 	
 	def cb_stick_pref_changed(client, connection, entry, user_info):
 		""" 
@@ -547,46 +545,6 @@ class window_controller(object):
 		from utils import print_debug
 		print_debug("In window sticky callback") 
 		self.window.set_sticky(client.get_bool(entry))
-
-def make_menu(delegate, user_info):
-	""" 
-	Makes a context menu for a dragitem
-	
-	@param delegate: The object to receive menu callbacks 
-	@type delegate: an object. 
-	
-	@param user_info: Passed as user_info with the callbacks
-	@type user_info: an object.    
-	""" 
-	
-
-	# menu items.
-	items = [
-		(gtk.STOCK_COPY, delegate.cb_menu_copy),
-		(gtk.STOCK_CUT, delegate.cb_menu_cut),
-		(gtk.STOCK_DELETE, delegate.cb_menu_remove),
-		(None, None),		# Separator
-		(gtk.STOCK_PREFERENCES, delegate.cb_menu_preferences),
-		(gtk.STOCK_QUIT, delegate.cb_menu_quit)
-		]
-	return _make_menu(items, user_info)
-
-def make_window_menu(delegate, user_info):
-	""" 
-	Makes a context menu for a the window
-	
-	@param delegate: The object to receive menu callbacks 
-	@type delegate: an object. 
-	
-	@param user_info: Passed as user_info with the callbacks
-	@type user_info: an object.    
-	""" 
-	# menu items.
-	items = [
-		(gtk.STOCK_PREFERENCES, delegate.cb_menu_preferences),
-		(gtk.STOCK_QUIT, delegate.cb_menu_quit)
-		]
-	return _make_menu(items, user_info)
 
 def _make_menu(items, user_info):
 	cmenu = gtk.Menu()    

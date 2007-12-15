@@ -315,7 +315,7 @@ class FileItem (Item):
 		"""
 		from sys import stdout
 		if print_path:
-			text = self.get_object()
+			text = self.object
 		else:
 			text = self.get_uri()
 		stdout.write(text)
