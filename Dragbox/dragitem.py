@@ -206,6 +206,17 @@ class Item (object):
 		"""
 		pass
 
+	def write_to_selection(self, selection, target_type):
+		"""
+		Tells the dragitem to write its representation to
+		the selection with the type target_type
+		"""
+		if target_type == TARGET_TYPE_TEXT:
+			selection.set_text(self.object, -1)
+		else:
+			from utils import print_error
+			print_error("error with drag types?")
+
 	def get_icon(self):
 		"""
 		Return an icon as a pixbuf or None
@@ -230,17 +241,6 @@ class TextItem (Item):
 	def get_targets(self):
 		return text_targets
 
-	def write_to_selection(self, selection, target_type):
-		"""
-		Tells the dragitem to write its representation to
-		the selection with the type target_type
-		"""
-		if target_type == TARGET_TYPE_TEXT:
-			selection.set_text(self.object, -1)
-		else:
-			from utils import print_error
-			print_error("error with drag types?")
-			
 	def print_to_stdout(self, print_path=False, null_terminate=False):
 		"""
 		Print the represented object to stdout
@@ -270,14 +270,13 @@ class FileItem (Item):
 		Tells the dragitem to write its representation to
 		the selection with the type target_type
 		"""
-		if target_type == TARGET_TYPE_URI_LIST and self.type == FILE_TYPE:
+		if target_type == TARGET_TYPE_URI_LIST:
 			uri = self.get_uri()
 			out = [uri]
 			
 			selection.set_uris(out)
 		else:
-			from utils import print_error
-			print_error("error with drag types?")
+			return super(FileItem, self).write_to_selection(selection, target_type)
 			
 	def print_to_stdout(self, print_path=False, null_terminate=False):
 		"""
