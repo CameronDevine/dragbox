@@ -157,6 +157,54 @@ class DataController (gobject.GObject):
 	def get_items(self):
 		return iter(self.store)
 
+	def activate(self, item):
+		"""
+		Activate one item
+		"""
+		if item.get_type() == FILE_TYPE:
+			open = preferences.get_bool("open", if_none=False)
+			if open:
+				self._open_file(item)
+				return
+		self.put_on_clipboard(item)
+
+	def _open_file(self, item):
+		"""
+		opens the file of the dragitem argument
+		"""
+		from gnome import url_show
+		file_uri = item.get_uri()
+		try:
+			url_show(file_uri)
+		except:
+			print_error("Could not open %s" % file_uri)
+	
+	def put_on_clipboard(self, item):
+		"""
+		copies item to clipboard
+		"""
+		# get default clipboard
+		clip = gtk.clipboard_get()
+		owner = clip.get_owner()
+		if owner is not None:
+			return
+		
+		drag_targets = item.get_targets()
+		done_ignored = lambda *x: None
+		clip.set_with_data(drag_targets, self._clipboard_copy,
+				done_ignored, user_data=item)
+		clip.set_can_store(drag_targets)
+		clip.store() # try to force immediate retrieval
+
+	def _clipboard_copy(self, clipboard, selection_data, target_type, item):
+		"""
+		callback called when clipboard copy data is retrieved
+		"""
+		if item:
+			item.write_to_selection(selection_data, target_type)
+		
+		return True
+
 gobject.type_register(DataController)
 gobject.signal_new("item-added", DataController, gobject.SIGNAL_RUN_LAST,
 		gobject.TYPE_BOOLEAN, (gobject.TYPE_PYOBJECT, ))
@@ -379,16 +427,15 @@ class WindowController(object):
 			self.item_control.remove_item(item)
 			return
 		
-		# Remove if it's a move action and it moved
+		# Check if the item (file) is still there after move
 		# We have to wait for the filesystem to react
 		# Make one quick and one slow to catch it all!
-		if item.get_type() == FILE_TYPE:
-			from gobject import timeout_add
+		from gobject import timeout_add
 
-			check_valid = lambda wid, item: self.item_control.check_if_valid(item)  
-			# Wait 0.1s and 3.0s
-			timeout_add(100, check_valid, widget, item)
-			timeout_add(3000, check_valid, widget, item)
+		check_valid = lambda wid, item: self.item_control.check_if_valid(item)  
+		# Wait 0.1s and 3.0s
+		timeout_add(100, check_valid, widget, item)
+		timeout_add(3000, check_valid, widget, item)
 
 	def cb_close_button(self, widget, item): 
 		""" 
@@ -396,61 +443,9 @@ class WindowController(object):
 		"""
 		self.item_control.remove_item(item)
 
-	def cb_dragitem_click(self, widget, item): 
-		""" 
-		Callback from button click 
-		copies to clipboard or opens file
-		"""  
-		if item.get_type() == FILE_TYPE:
-			open = preferences.get_bool("open", if_none=False)
-			if open:
-				self._open_file(item)
-				return
-		self._copy_to_clipboard(item)
+	def cb_dragitem_click(self, widget, item):
+		self.item_control.activate(item)
 
-	def _copy_to_clipboard(self, item): 
-		""" 
-		copies the represented object of arg to
-		clipboard 
-		""" 
-		clip = gtk.clipboard_get() # get default clipboard
-		owner = clip.get_owner() 
-		if owner is not None:
-			return 
-		
-		drag_targets = item.get_targets()
-		clip.set_with_data(drag_targets, self.cb_clipboard_copy, self.cb_clipboard_done, user_data=item) 
-		clip.set_can_store(drag_targets)
-		clip.store() # force immediate retrieval?
-
-	def _open_file(self, item): 
-		""" 
-		opens the file of the dragitem argument 
-		""" 
-		from gnome import url_show 
-		file_uri = item.get_uri()
-		try:
-			url_show(file_uri)
-		except:
-			from utils import print_error
-			print_error("Could not open %s" % file_uri) 
-			
-	def cb_clipboard_copy(self, clipboard, selectiondata, target_type, user_data=None):
-		""" 
-		callback called when clipboard copy data is retrieved 
-		""" 
-		dragitem = user_data
-		if dragitem:
-			dragitem.write_to_selection(selectiondata, target_type)
-		 
-		return True
-
-	def cb_clipboard_done(self, clipboard, user_data=None):
-		""" 
-		callback when clipboard is relaxed
-		""" 
-		pass
-		
 	def cb_dragitem_other_click(self, widget, item, event):
 		""" 
 		callback when the mouse button is clicked on the window
@@ -477,12 +472,12 @@ class WindowController(object):
 			import preferences_controller
 			preferences_controller.shared.show_window()
 		def copy_item(item):
-			self._copy_to_clipboard(item)
-		def cut_item(item):
-			self._copy_to_clipboard(item)
-			self.item_control.remove_item(item)
+			self.item_control.put_on_clipboard(item)
 		def remove_item(item):
 			self.item_control.remove_item(item)
+		def cut_item(item):
+			copy_item(item)
+			remove_item(item)
 
 		std = [
 			(gtk.STOCK_PREFERENCES, prefs),
