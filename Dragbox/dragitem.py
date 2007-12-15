@@ -86,21 +86,20 @@ class ItemView(gtk.Bin):
 		alignment.set(1, 0, 0, 0)
 		hbox.pack_start(alignment, False,False,0)
 
-		self.add(hbox)
-		self.__child = hbox
+		event_box = gtk.EventBox()
+		event_box.add(hbox)
+
+		self.add(event_box)
+		self.__child = event_box
 		self.__child.show_all()
 
 		self.set_item(item)
 		self.setup_signals()
 		self.set_as_drag_source()
-	
-	def finalize(self):
-		"""
-		Set up widget properties
-		"""
+
 		tip = self.item.get_description()
 		tools = gtk.Tooltips()
-		tools.set_tip(self.button, tip)
+		tools.set_tip(event_box, tip)
 	
 	def setup_signals(self):
 		self.button.connect("clicked", self._cb_activate )
@@ -261,7 +260,6 @@ class Item (object):
 		Returns the preferred readable form of the dragitem
 		"""
 		return str(self.object)
-
 
 class TextItem (Item):
 	def get_name(self):
