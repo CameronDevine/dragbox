@@ -4,29 +4,28 @@ TODO
 ==========
 Wishlist
 
-* Prettier window, pretty icon
-* Some cairo love if it's possible
-* "--paste" switch, dumps contents of a running dragbox to stdout
-* Save on exit, restore on launch
+* Prettier window, pretty icon, some cairo love if it's possible
 * IconView for displaying it all?
+* Cur layout (vert list) but multi-column
+* Systray icon! (wished by oskude-zocken) Alltray enough?
+* Add menu and/or toolbar (if appropriate)
+
+* --window-name settable window name (useful for scripts)
+* Save on exit, restore on launch
 * --force-file make everything a file, dump text and raw data to tmpfiles
   and output the path to that
-* --window-name settable window name (useful for scripts)
+* "--paste"/"--get" switch, dumps contents of a running dragbox to stdout
 * -x, --write-on-exit only write to stdout what remains when the window is
   closed
 * --async, opposite of --write-on-exit
-* Add menu and/or toolbar (if appropriate)
-* Systray icon! (wished by oskude-zocken) Alltray enough?
 * Double-click to run files, all files copy on single-click. This goes
   together with the IconView suggestion
-* --color to set background color
-* Cur layout (vert list) but multi-column
 
 For future release
 
 * Add slider preference for icon size
-* Add preference for which clipboard to copy to when clicking
 * Icons distinguishing text and file and image datatypes
+* Add preference for which clipboard to copy to when clicking
 * Think about maybe adding a new model layer/class that handles the dragitem
   collection
 * Accept ALL kinds of dragged datatypes as a special TYPE_DATA type, and
@@ -39,9 +38,8 @@ For future release
 For next release
 
 * Convert path handling to pure URI handling with files
-* use gnomevfs more extensively. Goes together with the above
 * Make sure dragbox accepts either uris or files from the command line
-* Listen to resize widget signals for the buttons for dynamic textwrap.
+* Listen to resize widget signals for the buttons for dynamic text width.
 
 RELEASE PLANNING
 =======
