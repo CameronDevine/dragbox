@@ -37,9 +37,12 @@ class Store (object):
 	def __contains__(self, item):
 		return (item in self.items)
 	
+	def __iter__(self):
+		return iter(self.items)
+	
 	def __len__(self):
 		return len(self.items)
-	
+
 	def append(self, item):
 		self.items.append(item)
 	
@@ -63,6 +66,9 @@ class DataController (gobject.GObject):
 		"""
 		Setup `listener` to be called when data changes
 
+		This is the recommended way to connect to DataController.
+		full_refresh will be called.
+
 		Methods:
 		added_item(controller, item)
 		removed_item(controller, item)
@@ -71,6 +77,8 @@ class DataController (gobject.GObject):
 		self.connect("item-added", listener.added_item)
 		self.connect("item-removed", listener.removed_item)
 		self.connect("full-refresh", listener.full_refresh)
+		if self.store:
+			listener.full_refresh()
 	
 	def handle_drop_data(self, info, selection_data):
 		"""
@@ -138,6 +146,16 @@ class DataController (gobject.GObject):
 	def remove_item(self, item):
 		self.store.remove(item)
 		self.emit("item-removed", item)
+	
+	def check_if_valid(self, item):
+		"""
+		Check if item is valid or remove
+		"""
+		if not item.is_valid() and item in self.store:
+			self.remove_item(item)
+	
+	def get_items(self):
+		return iter(self.store)
 
 gobject.type_register(DataController)
 gobject.signal_new("item-added", DataController, gobject.SIGNAL_RUN_LAST,
@@ -313,13 +331,17 @@ class window_controller(object):
 	
 	def full_refresh(self):
 		print "Full refresh (not implemented)"
+		for item in self.item_control.get_items():
+			self.add_dragitem(item, lazily=True)
+		gobject.timeout_add(50, self.adjust_window_size)
 		 
-	def add_dragitem(self, item):
+	def add_dragitem(self, item, lazily=False):
 		""" 
 		Adds a dragitem's widget to the window's main container
 
 		@param dragitem: Dragitem to be added 
 		@type dragitem: a dragitem object.   
+		lazily: if True, don't refresh after adding
 		""" 
 		# Remove placeholder if there
 		if self.placeholder:
@@ -335,9 +357,9 @@ class window_controller(object):
 		self._add_dragitem_callbacks(handle)
 		
 		self.window.show_all()
-		from gobject import timeout_add 
-		timeout_add(50, self.adjust_window_size)
-		timeout_add(50, handle.finalize)
+		if not lazily:
+			from gobject import timeout_add 
+			timeout_add(50, self.adjust_window_size)
 	
 	def _add_dragitem_callbacks(self, handle):
 		""" 

@@ -60,9 +60,9 @@ class dragbox(object):
 		from window import window_controller
 		from window import DataController
 		self.data = DataController(cli_flags)
-		self.wc = window_controller(self.data, cli_flags)
 		self.add_files(files)
 		self.add_texts(texts)
+		self.wc = window_controller(self.data, cli_flags)
 		
 		try:
 			self.wc.run_window()
