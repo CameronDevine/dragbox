@@ -26,8 +26,27 @@ import dragitem
 import preferences
 from utils import print_error, print_debug
 
+class Store (object):
+	"""
+	Data model for the collection of drag items
+	"""
+	def __init__(self):
+		self.items = []
+
+	def __contains__(self, item):
+		return (item in self.items)
+	
+	def __len__(self):
+		return len(self.items)
+	
+	def append(self, item):
+		self.items.append(item)
+	
+	def remove(self, item):
+		self.items.remove(item)
+
 class window_controller(object):
-	u"""
+	"""
 	Dragbox' window controller object
 	Keeps track of a window, a list of dragitem
 	
@@ -36,13 +55,11 @@ class window_controller(object):
 	"""
 	def __init__(self, cli_flags):
 		""" 
-		__init__ for window_controller
-		
 		@param cli_flags: CLI options 
 		@type cli_flags: a dictionary object.   
 		""" 
 		self.item_views = {}
-		self.dragitems = []
+		self.item_store = Store()
 		self.cli_flags = cli_flags
 		self.placeholder = None
 		
@@ -191,13 +208,13 @@ class window_controller(object):
 		
 		handle.show()
 		self.item_views[item] = handle
-		self.dragitems.append(item)
+		self.item_store.append(item)
 		self._add_dragitem_callbacks(handle)
-		self._setup_drag(handle)
 		
 		self.window.show_all()
 		from gobject import timeout_add 
 		timeout_add(50, self.adjust_window_size)
+		timeout_add(50, handle.finalize)
 	
 	def _add_dragitem_callbacks(self, handle):
 		""" 
@@ -205,6 +222,8 @@ class window_controller(object):
 		""" 
 		handle.connect("activate", self.cb_dragitem_click)
 		handle.connect("clicked", self.cb_dragitem_other_click)
+		handle.connect("dragged", self.cb_dragitem_dragged)
+		handle.connect("close", self.cb_close_button)
 		
 	def cb_drag_data_received(self, widget, drag_context, x, y, selection_data, info, timestamp):
 		""" 
@@ -267,56 +286,36 @@ class window_controller(object):
 				if not c:
 					d.print_to_stdout(paths, null_terminate=null)
 		return True
-	def _setup_drag(self, dragitem):
-		""" 
-		Method to setup a widget as a drag source 
-		widget may be a dragitem widget
-		 
-		""" 
-		w = dragitem.get_widget()
-		user_info = dragitem
 
-		w.drag_source_set(gtk.gdk.BUTTON1_MASK,
-				dragitem.get_item().get_targets(),
-				gtk.gdk.ACTION_DEFAULT | gtk.gdk.ACTION_COPY | gtk.gdk.ACTION_MOVE | gtk.gdk.ACTION_LINK)
-		w.connect("drag-data-get", self.cb_drag_send, user_info)
-		w.connect("drag-end", self.cb_drag_end, user_info)
-	def cb_drag_end(self, widget, context, dragitem):
+	def cb_dragitem_dragged(self, widget, item, success):
 		""" 
 		Callback when drags end 
 		 
 		""" 
-		if context.dest_window:	
-			# Successful drag
-			# check if we should remove anyways
-			remove = preferences.get_bool("remove", False)
-			if remove:
-				self._remove_dragitem(dragitem)
-				return
-			
-			# Remove if it's a move action and it moved
-			# We have to wait for the filesystem to react
-			# Make one quick and one slow to catch it all!
-			if context.action is gtk.gdk.ACTION_MOVE and dragitem.get_type() == FILE_TYPE:
-				from gobject import timeout_add
-				# Wait 0.1s and 3.0s
-				timeout_add(100, self._remove_dragitem_if_gone, dragitem)
-				timeout_add(3000, self._remove_dragitem_if_gone, dragitem)
-	def cb_drag_send(self, widget, context, selection, target_type, eventTime, dragitem):
+		if not success:	
+			return
+		# Successful drag
+		# check if we should remove anyways
+		remove = preferences.get_bool("remove", False)
+		if remove:
+			self._remove_dragitem(widget, item)
+			return
+		
+		# Remove if it's a move action and it moved
+		# We have to wait for the filesystem to react
+		# Make one quick and one slow to catch it all!
+		if item.get_type() == FILE_TYPE:
+			from gobject import timeout_add
+			# Wait 0.1s and 3.0s
+			timeout_add(100, self._remove_dragitem_if_gone, widget, item)
+			timeout_add(3000, self._remove_dragitem_if_gone, widget, item)
+
+	def cb_close_button(self, widget, item): 
 		""" 
-		Callback
-		Called when source wants the data 
-		 
+		Called when a drag item's close button is activated
 		""" 
-		dragitem.write_to_selection(selection, target_type)
-		return True
-	def cb_close_button(self, widget, widgetbox): 
-		""" 
-		callback from close button
-		takes the close widget and the hbox to be removed 
-		 
-		""" 
-		self._remove_child(widgetbox)
+		self._remove_child(widget, item)
+
 	def cb_dragitem_click(self, widget, item): 
 		""" 
 		Callback from button click 
@@ -343,15 +342,12 @@ class window_controller(object):
 		clip.set_can_store(drag_targets)
 		clip.store() # force immediate retrieval?
 
-	def _open_file(self, dragitem): 
+	def _open_file(self, item): 
 		""" 
 		opens the file of the dragitem argument 
 		""" 
-		#from utils import run_process
-		#file_path = dragitem.get_object()
-		#run_process("gnome-open", [file_path])
 		from gnome import url_show 
-		file_uri = dragitem.get_uri()
+		file_uri = item.get_uri()
 		try:
 			url_show(file_uri)
 		except:
@@ -361,7 +357,6 @@ class window_controller(object):
 	def cb_clipboard_copy(self, clipboard, selectiondata, target_type, user_data=None):
 		""" 
 		callback called when clipboard copy data is retrieved 
-		 
 		""" 
 		
 		dragitem = user_data
@@ -369,12 +364,13 @@ class window_controller(object):
 			dragitem.write_to_selection(selectiondata, target_type)
 		 
 		return True
+
 	def cb_clipboard_done(self, clipboard, user_data=None):
 		""" 
 		callback when clipboard is relaxed
+
 		currently does nothing 
 		""" 
-		#Do nothing
 		pass
 		
 	def cb_dragitem_other_click(self, widget, item, event):
@@ -388,7 +384,9 @@ class window_controller(object):
 			widget.grab_focus()
 			menu.popup(None,None,None, event.button, event.time)
 			return True
-		return False # Propagate event
+		# Propagate event
+		return False
+
 	def cb_window_click(self, widget, event, user_info=None): 
 		""" 
 		Callback from button click in window
@@ -397,7 +395,6 @@ class window_controller(object):
 		if event.button is 3:
 			# Right click
 			menu = make_window_menu(self, None)
-			#print menu
 			menu.popup(None,None,None, event.button, event.time)
 			return True
 		if event.button is 2:
@@ -405,6 +402,7 @@ class window_controller(object):
 			self.window.begin_move_drag(event.button, int(x), int(y), event.time)
 			return True
 		return False
+
 	def cb_menu_copy(self, dragitem): 
 		""" 
 		callback from context menu
@@ -418,13 +416,12 @@ class window_controller(object):
 		""" 
 		self._copy_to_clipboard(dragitem)
 		self._remove_dragitem(dragitem)
-	def cb_menu_remove(self, dragitem): 
+	def cb_menu_remove(self, widget): 
 		""" 
 		callback from context menu
 		Removes the selected dragitem 
 		""" 
-		vbox = self.dragitems.get(dragitem)
-		self._remove_child(vbox)
+		self._remove_child(widget)
 	def cb_menu_preferences(self, dragitem): 
 		""" 
 		callback from context menu
@@ -439,20 +436,20 @@ class window_controller(object):
 		"""  
 		from utils import quit_dragbox 
 		quit_dragbox()
-	def _remove_dragitem_if_gone(self, dragitem): 
-		exists = dragitem.still_exists()
+	def _remove_dragitem_if_gone(self, widget, item): 
+		exists = item.is_valid()
 		if not exists:
-			self._remove_dragitem(dragitem)
+			self._remove_dragitem(widget, item)
 		return False
 				 	 
-	def _remove_dragitem(self, dragitem): 
+	def _remove_dragitem(self, widget, item): 
 		""" 
 		Finds the child box of the window that
 		contains the dragitem and removes it 
 		""" 
-		self.dragitems.remove(dragitem)
+		self.item_store.remove(item)
 		try:
-			child = self.item_views.pop(dragitem)
+			child = self.item_views.pop(item)
 			self._remove_child(child)
 		except KeyError:
 			pass
@@ -523,7 +520,7 @@ def make_window_menu(delegate, user_info):
 	return _make_menu(items, user_info)
 
 def _make_menu(items, user_info):
-	cmenu = gtk.Menu()    # Don't need to show menus
+	cmenu = gtk.Menu()    
 	# Create the menu items
 	for (name, callback) in items:
 		menu_item = gtk.ImageMenuItem(name)

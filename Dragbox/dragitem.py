@@ -46,10 +46,10 @@ class ItemView(gtk.Bin):
 	A widget to display one drag item
 
 	Signals:
-	activate: Item activated, parameters: item
-	clicked: Item clicked with other button, parameters: item, event
-	close: Item close button clicked, paramters: item
-	dragged: Item was dragged successfully, parameters: item
+	activate: parameters: item
+	clicked: clicked with other button, parameters: item, event
+	close: close button clicked, paramters: item
+	dragged: item was dragged successfully, parameters: item, success
 	"""
 	__gtype_name__ = "ItemView"
 	
@@ -57,17 +57,18 @@ class ItemView(gtk.Bin):
 		"""
 		Create widget for item
 		"""
-		gobject.GObject.__init__(self)
+		#gobject.GObject.__init__(self)
+		super(ItemView, self).__init__()
 
-		self.widget = gtk.Button("Placeholder Button", use_underline=False)
-		self.widget.set_relief(gtk.RELIEF_NONE)
-		self.label = self.widget.get_children()[0] #this is a label
+		self.button = gtk.Button("Placeholder Button", use_underline=False)
+		self.button.set_relief(gtk.RELIEF_NONE)
+		self.label = self.button.get_children()[0] #this is a label
 		self.label.set_justify(gtk.JUSTIFY_LEFT)
 
 		# Create a hbox to contain the dragitem and
 		# a close button on the side
 		hbox = gtk.HBox(False,0)
-		hbox.pack_start(self.widget, True, True, 0)
+		hbox.pack_start(self.button, True, True, 0)
 		
 		# close button
 		closebtn = gtk.Button("")
@@ -91,13 +92,32 @@ class ItemView(gtk.Bin):
 		self.__child = hbox
 		self.__child.show_all()
 
-		self.setup_signals()
-
 		self.set_item(item)
+		self.setup_signals()
+		self.set_as_drag_source()
+	
+	def finalize(self):
+		"""
+		Set up widget properties
+		"""
+		tip = self.item.get_description()
+		tools = gtk.Tooltips()
+		tools.set_tip(self.button, tip)
 	
 	def setup_signals(self):
-		self.widget.connect("clicked", self._cb_activate )
-		self.widget.connect("button-press-event", self._cb_other_click)
+		self.button.connect("clicked", self._cb_activate )
+		self.button.connect("button-press-event", self._cb_other_click)
+
+	def set_as_drag_source(self):
+		""" 
+		Make self a drag source
+		""" 
+		print "setting %s as drag source" % self
+		self.button.drag_source_set(gtk.gdk.BUTTON1_MASK,
+				self.item.get_targets(),
+				gtk.gdk.ACTION_DEFAULT | gtk.gdk.ACTION_COPY | gtk.gdk.ACTION_MOVE | gtk.gdk.ACTION_LINK)
+		self.button.connect("drag-data-get", self._cb_drag_send)
+		self.button.connect("drag-end", self._cb_drag_end)
 
 	# common widget-children stuff
 	def do_size_request (self, requisition):
@@ -118,8 +138,25 @@ class ItemView(gtk.Bin):
 	def _cb_other_click(self, widget, event):
 		self.emit("clicked", self.item, event)
 	
+	def _cb_drag_end(self, widget, context):
+		""" 
+		Called when a drag ends
+		""" 
+		success = False
+		if context.dest_window:	
+			# Successful drag
+			success = True
+		self.emit("dragged", self.item, success)
+
+	def _cb_drag_send(self, widget, context, selection, target_type, event_time):
+		""" 
+		Write data for drop operation to active selection
+		""" 
+		self.item.write_to_selection(selection, target_type)
+		return True
+	
 	def get_widget(self):
-		return self.widget
+		return self.button
 
 	def get_item(self):
 		return self.item
@@ -148,7 +185,7 @@ class ItemView(gtk.Bin):
 		if icon:
 			icon_widget = gtk.Image()
 			icon_widget.set_from_pixbuf(icon)
-			self.widget.set_image(icon_widget)
+			self.button.set_image(icon_widget)
 
 			line_length = 35
 			# work around underline bug
@@ -158,13 +195,9 @@ class ItemView(gtk.Bin):
 
 		lines = name.split("\n")
 		name = u"\n".join(ellipsize(line, line_length) for line in lines)
-		self.widget.set_label(name)
+		self.button.set_label(name)
 		
-		tip = self.item.get_description()
-		tools = gtk.Tooltips()
-		tools.set_tip(self.widget, tip)
-
-		self.widget.set_alignment(0, 0.5)
+		self.button.set_alignment(0, 0.5)
 
 # gobject set up
 # and signals
@@ -176,7 +209,7 @@ gobject.signal_new("clicked", ItemView, gobject.SIGNAL_RUN_LAST,
 gobject.signal_new("close", ItemView, gobject.SIGNAL_RUN_LAST,
 		gobject.TYPE_BOOLEAN, (gobject.TYPE_PYOBJECT, ))
 gobject.signal_new("dragged", ItemView, gobject.SIGNAL_RUN_LAST,
-		gobject.TYPE_BOOLEAN, (gobject.TYPE_PYOBJECT, ))
+		gobject.TYPE_BOOLEAN, (gobject.TYPE_PYOBJECT, gobject.TYPE_INT))
 		
 
 class Item (object):
