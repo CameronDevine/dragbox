@@ -19,7 +19,8 @@
 
 import gobject
 
-from shelfitem import make_item, TEXT_TYPE, FILE_TYPE
+from shelfitem import (make_item, TEXT_TYPE, FILE_TYPE,
+		TARGET_TYPE_TEXT, TARGET_TYPE_URI_LIST)
 
 class Store (object):
 	"""
