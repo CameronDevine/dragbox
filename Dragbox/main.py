@@ -72,8 +72,8 @@ class dragbox(object):
 		if not quiet and not self.cli_flags.get("write-on-exit"):
 			self.data_controller.connect("item-added", self.writer.print_item)
 
-		self.add_files(files)
-		self.add_texts(texts)
+		self.add_files(None, files)
+		self.add_texts(None, texts)
 	
 	def run_window(self):
 		from window import WindowController
@@ -208,11 +208,15 @@ class dragbox(object):
 		import dbuscontrol
 		try:
 			dserver = dbuscontrol.make_service()
-			dserver.set_delegate(self)
 		except Exception, info:
 			from utils import print_debug, print_error
 			print_debug(info)
 			print_error("Failed to use dbus, might not be available")
+		else:
+			self.dbus_service = dserver
+			self.dbus_service.connect("files-received", self.add_files)
+			self.dbus_service.connect("texts-received", self.add_texts)
+			self.dbus_service.connect("activate", self.activate_application)
  		
 	def check_file_exists(self, f, warn=True):
 		"""
@@ -229,7 +233,7 @@ class dragbox(object):
 		print_error("The file %s does not exist" % f)
 		raise SystemExit(1)
 		
-	def add_files(self, flist):
+	def add_files(self, service, flist):
 		"""
 		Adds a list of files to the dragbox
 		
@@ -241,7 +245,7 @@ class dragbox(object):
 			fileloc = path.abspath(f)
 			self.data_controller.add_item(fileloc, FILE_TYPE)
 
-	def add_texts(self, tlist):
+	def add_texts(self, service, tlist):
 		"""
 		Adds a list of text to the dragbox
 		
@@ -252,7 +256,7 @@ class dragbox(object):
 		for text in tlist:
 			self.data_controller.add_item(text, TEXT_TYPE)
 
-	def activate_application(self):
+	def activate_application(self, service):
 		"""
 		Activate and bring to front
 		"""
