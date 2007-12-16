@@ -73,8 +73,6 @@ def quit_dragbox():
 	stdout.flush()
 	stderr.flush()
 	
-	raise SystemExit
-	
 def print_error(string):
 	""" 
 	Convenience method

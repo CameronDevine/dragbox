@@ -18,7 +18,7 @@
 # USA
 
 from sys import exit, argv
-from os import path
+from os import path, fork
 
 from utils import print_error
 
@@ -44,26 +44,42 @@ class dragbox(object):
 			pipe_text = stdin.read()
 			if pipe_text:
 				texts += [pipe_text]
-				
-		nofork = cli_flags.get("no-fork") # there is a cli flag
+
+		self.cli_flags = cli_flags
+
+		nofork = self.cli_flags.get("no-fork") # there is a cli flag
 		if not nofork:
 			sent_to_dbus = self.try_dbus_send(files,texts)
 			if sent_to_dbus:
 				raise SystemExit # Done, sent to other running instance
 			# Fork!
-			from os import fork
 			pid = fork()
 			if pid:
 				raise SystemExit
-				
-		from window import WindowController
+
+		self.init_data(files, texts)
+		self.run_window()
+
+	def init_data(self, files, texts):
 		from data import DataController
-		self.data = DataController(cli_flags)
+		from plugins import Writer
+		self.data_controller = DataController()
+
+		quiet = self.cli_flags.get("quiet", True)
+		null_term = self.cli_flags.get("null", False)
+		paths = self.cli_flags.get("paths", True)
+		self.writer = Writer(paths, null_term)
+		if not quiet and not self.cli_flags.get("write-on-exit"):
+			self.data_controller.connect("item-added", self.writer.print_item)
+
 		self.add_files(files)
 		self.add_texts(texts)
+	
+	def run_window(self):
+		from window import WindowController
 		
-		window_title = cli_flags.get("window-title", "Dragbox")
-		self.wc = WindowController(self.data, window_title)
+		window_title = self.cli_flags.get("window-title", "Dragbox")
+		self.wc = WindowController(self.data_controller, window_title)
 		self.wc.ready_window()
 
 		try:
@@ -71,7 +87,15 @@ class dragbox(object):
 			main()
 		except KeyboardInterrupt:
 			# catch ctrl-c and exit nicely
-			raise SystemExit
+			pass
+		self.prepare_quit()
+		# quit
+	
+	def prepare_quit(self):
+		exit = self.cli_flags.get("write-on-exit")
+		quiet = self.cli_flags.get("quiet", True)
+		if not quiet and exit:
+			self.writer.print_all(self.data_controller)
 	
 	def read_opts(self, argv):
 		"""
@@ -80,11 +104,12 @@ class dragbox(object):
 		returns a tuple of (files, texts, options)
 		"""
 		from getopt import gnu_getopt, GetoptError
-		short_opts = "nhf:t:vqpu0"
+		short_opts = "nhf:t:vqpu0x"
 		long_opts = [
 			'help', 'file=', 'text=', 'no-fork',
 			'version', 'quiet' , 'paths', 'uris',
-			'null-terminate', 'window-title='
+			'null-terminate', 'window-title=',
+			'write-on-exit'
 			]
 		try:
 			(options, arguments) = gnu_getopt(argv, short_opts, long_opts)
@@ -112,6 +137,9 @@ class dragbox(object):
 				prefs["null"] = True
 			elif o in ("--window-title"):
 				prefs["window-title"] = a
+			elif o in ("-x", "--write-on-exit"):
+				prefs["quiet"] = False
+				prefs["write-on-exit"] = True
 
 		# Handle strongly typed items
 		files = []
@@ -135,18 +163,6 @@ class dragbox(object):
 		# Take rest as one text block
 		if text: texts.append(text)
 		return (files, texts, prefs)
-		
-	def init_gnome(self):
-		"""
-		we have to init gnome properly
-		"""
-		import globals
-		from gnome import init, PARAM_APP_DATADIR, PARAM_ENABLE_SOUND
-		properties = {
-				PARAM_APP_DATADIR : globals.data_dir,
-				PARAM_ENABLE_SOUND : False
-			}
-		init(u"dragbox", globals.version, properties=properties)
 		
 	def try_dbus_send(self, files, texts):
 		"""
@@ -209,7 +225,7 @@ class dragbox(object):
 		
 		for f in flist:
 			fileloc = path.abspath(f)
-			self.data.add_item(fileloc, FILE_TYPE)
+			self.data_controller.add_item(fileloc, FILE_TYPE)
 
 	def add_texts(self, tlist):
 		"""
@@ -220,7 +236,7 @@ class dragbox(object):
 		from shelfitem import  TEXT_TYPE
 		
 		for text in tlist:
-			self.data.add_item(text, TEXT_TYPE)
+			self.data_controller.add_item(text, TEXT_TYPE)
 
 	def activate_application(self):
 		"""
@@ -234,7 +250,7 @@ Usage: %s [-nq] item [...]
 
     item                    add item to dragbox
                             added as file if it is a valid path
-                        	
+
     -t, --text "text"       add text
     -f, --file file         add file
 
@@ -247,8 +263,9 @@ Usage: %s [-nq] item [...]
     -p, --paths             print paths of dragged-in files (default)
     -u, --uris              print uris of dragged-in files
     -0, --null-terminate    separate items' output with \\0, not \\n
+    -x, --write-on-exit     only write contents on exit
 
-	
+
     -h, --help              display this help
     -v, --version           display version information
 		""" % "dragbox"

@@ -52,9 +52,8 @@ class DataController (gobject.GObject):
 	full-refresh: all of store should be reloaded. no parameters
 	"""
 	__gtype_name__ = "DataController"
-	def __init__(self, cli_flags):
+	def __init__(self):
 		super(DataController, self).__init__()
-		self.cli_flags = cli_flags
 		self.store = Store()
 	
 	def handle_drop_data(self, info, selection_data):
@@ -109,11 +108,6 @@ class DataController (gobject.GObject):
 		Print it to stdout if needed
 		"""
 		item = make_item(data, type)
-		quiet = self.cli_flags.get("quiet", True)
-		paths = self.cli_flags.get("paths", True)
-		null = self.cli_flags.get("null", False)
-		if not quiet:
-			item.print_to(print_path=paths, null_terminate=null)
 		self.store.append(item)
 		self.emit("item-added", item)
 	
