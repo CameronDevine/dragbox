@@ -52,13 +52,9 @@ class window_controller(object):
 		"""
 		Moves the window to front
 		""" 
-		already_sticks = self.window.stick_initially
-		if not already_sticks:
-			self.window.stick()
 		self.window.deiconify()
 		self.window.present()
-		if not already_sticks:
-			self.window.unstick()
+		self.window.window.focus()
 		
 		
 	def run_window(self): 
