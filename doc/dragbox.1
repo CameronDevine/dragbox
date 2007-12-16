@@ -1,16 +1,17 @@
 .TH "dragbox" "1" "" "" ""
 .SH "NAME"
-dragbox \- Commandline drag-and-drop tool for GNOME.
+dragbox \- Command line drag-and-drop tool for Gnome.
 .SH "SYNOPSIS"
 \fBdragbox\fR [\-n0 \-q|\-p|\-u] [\-f \fIfile\fR] ... [\-t \fI"text"\fR] ...
 .SH "DESCRIPTION"
-Dragbox is a tool for connecting the commandline with the desktop
-environment.  It summons a drag handle from nowhere when you are managing
-files or information in a shell, further empowering you in your workflow.
+Dragbox is a tool for connecting the command line with the desktop
+environment. It summons a drag handle in a window when you are managing
+files or text in the shell, connecting the different workspaces -- desktop
+and command line.
 
-Dragbox accepts both drags and drops once started, and can be made to output
-dragged-to items to the standard output. You can also pipe text to dragbox,
-or a list of files using xargs.
+Dragbox can take items on the command line or from a pipe and put on its
+shelf. The inverse is also possible: dragged-to items can be output to the
+shell.
 .SH "OPTIONS"
 .TP 
 \fB\-f, \-\-file\fR  \fIfile\fR
