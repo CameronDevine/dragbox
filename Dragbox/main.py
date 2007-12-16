@@ -189,12 +189,7 @@ class dragbox(object):
 			# Try to start service
 			print_debug(info)
 			print_debug("Trying to start dbus service")
-			try:
-				dserver = dbuscontrol.make_service()
-				dserver.set_delegate(self)
-			except Exception, info:
-				print_debug(info)
-				print_error("Failed to use dbus, might not be available")
+			self.start_dbus_service()
 		else:
 			# Send data to running Service
 			iface = dclient.get_interface()
@@ -203,6 +198,21 @@ class dragbox(object):
 			send_success = True
 			print_debug("Sent files, quitting")
 		return send_success
+
+	def start_dbus_service(self):
+		"""
+		Create a dbus Service object
+
+		Set up signals for the service
+		"""
+		import dbuscontrol
+		try:
+			dserver = dbuscontrol.make_service()
+			dserver.set_delegate(self)
+		except Exception, info:
+			from utils import print_debug, print_error
+			print_debug(info)
+			print_error("Failed to use dbus, might not be available")
  		
 	def check_file_exists(self, f, warn=True):
 		"""
