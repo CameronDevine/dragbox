@@ -57,7 +57,7 @@ AS_AC_EXPAND(GLADEDIR, $gladedir)
 AC_OUTPUT([
 Makefile
 Dragbox/Makefile
-Dragbox/globals.py
+Dragbox/version.py
 glade/Makefile
 doc/Makefile
 ])

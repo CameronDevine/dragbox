@@ -87,7 +87,7 @@ def print_debug(string):
 	Convenience method
 	writes an debug message to stderr, with a special prefix 
 	""" 
-	from globals import debug_enabled
+	from version import debug_enabled
 	if debug_enabled in "yes":
 		string = str(string)
 		from sys import stderr
@@ -102,7 +102,7 @@ def guess_destdir():
 	"""
 	from os import path
 	from sys import argv
-	from globals import prefix
+	from version import prefix
 	pre = path.normpath(path.expanduser(prefix.strip()))
 	if pre =="/":
 		pre = "/bin" # Trick that works for this special case

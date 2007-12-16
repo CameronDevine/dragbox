@@ -171,7 +171,7 @@ class dragbox(object):
 		If none found, start a new dbus service
 		"""
 		from utils import print_debug, print_error
-		from globals import dbus_enabled
+		from version import dbus_enabled
 		if dbus_enabled != "yes":
 			return False #return with no success
 			
@@ -272,7 +272,7 @@ Usage: %s [-nq] item [...]
 		raise SystemExit(usage_error)
 
 	def print_version(self):
-		import globals
-		print "%s %s\n\n%s" % (globals.package_name, globals.version, globals.copyright_info)
+		import version
+		print "%s %s\n\n%s" % (version.package_name, version.version, version.copyright_info)
 		raise SystemExit
 

@@ -10,7 +10,7 @@ sources = \
         window.py
 
 generated = \
-        globals.py
+        version.py
 
 cleanfiles=$(sources:.py=.pyc) $(generated:.py=.pyc)
 

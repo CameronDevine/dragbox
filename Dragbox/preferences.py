@@ -21,7 +21,7 @@ u"""
 Preference database handlers
 interfaces with gconf
 """
-from globals import pref_id
+from version import pref_id
 
 from gconf import client_get_default
 shared_client = client_get_default()

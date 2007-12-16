@@ -19,7 +19,7 @@
 
 from gtk.glade import XML
 from os import path
-from globals import glade_directory
+from version import glade_directory
 import preferences
 from utils import print_debug
 
