@@ -62,24 +62,6 @@ class DataController (gobject.GObject):
 		self.cli_flags = cli_flags
 		self.store = Store()
 	
-	def setup_listener(self, listener):
-		"""
-		Setup `listener` to be called when data changes
-
-		This is the recommended way to connect to DataController.
-		full_refresh will be called.
-
-		Methods:
-		added_item(controller, item)
-		removed_item(controller, item)
-		full_refresh(controller)
-		"""
-		self.connect("item-added", listener.added_item)
-		self.connect("item-removed", listener.removed_item)
-		self.connect("full-refresh", listener.full_refresh)
-		if self.store:
-			listener.full_refresh()
-
 	def handle_drop_data(self, info, selection_data):
 		"""
 		Handle incoming drop data
@@ -228,7 +210,9 @@ class WindowController(object):
 		self.create_window(window_title)
 		
 		preferences.notify_add("stick", self.cb_stick_pref_changed)
-		controller.setup_listener(self)
+		controller.connect("item-added", self.added_item)
+		controller.connect("item-removed", self.removed_item)
+		controller.connect("full-refresh", self.full_refresh)
 	
 	def show_window(self):
 		"""
@@ -251,6 +235,7 @@ class WindowController(object):
 		stick = preferences.get_bool("stick", if_none=True)
 		if stick:
 			self.window.stick()		
+		self.full_refresh()
 	
 	def quit_all(self, ignored=None):
 		"""
