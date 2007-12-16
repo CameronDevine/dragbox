@@ -1,12 +1,13 @@
 sources = \
-        main.py \
-        window.py \
-        dragitem.py \
-        __init__.py \
-        utils.py \
+        data.py \
         dbuscontrol.py \
+        __init__.py \
+        main.py \
+        preferences_controller.py \
         preferences.py \
-        preferences_controller.py
+        shelfitem.py \
+        utils.py \
+        window.py
 
 generated = \
         globals.py
