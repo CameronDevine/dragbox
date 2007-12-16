@@ -56,7 +56,8 @@ class dragbox(object):
 			if pid:
 				raise SystemExit
 				
-		from window import WindowController, DataController
+		from window import WindowController
+		from data import DataController
 		self.data = DataController(cli_flags)
 		self.add_files(files)
 		self.add_texts(texts)
@@ -204,7 +205,7 @@ class dragbox(object):
 		
 		flist: a list of absolute paths
 		"""
-		from dragitem import FILE_TYPE
+		from shelfitem import FILE_TYPE
 		
 		for f in flist:
 			fileloc = path.abspath(f)
@@ -216,7 +217,7 @@ class dragbox(object):
 		
 		tlist: a list of strings
 		"""
-		from dragitem import  TEXT_TYPE
+		from shelfitem import  TEXT_TYPE
 		
 		for text in tlist:
 			self.data.add_item(text, TEXT_TYPE)

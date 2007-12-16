@@ -1,4 +1,4 @@
-# Copyright (C) 2006 Ulrik Sverdrup
+# Copyright (C) 2006, 2007 Ulrik Sverdrup
 #
 #   dragbox -- Commandline drag-and-drop tool for GNOME
 #
@@ -22,178 +22,173 @@ pygtk.require('2.0')
 import gtk
 import gobject
 
-from dragitem import TEXT_TYPE, FILE_TYPE, TARGET_TYPE_TEXT, TARGET_TYPE_URI_LIST
-import dragitem
 import preferences
 from utils import print_error, print_debug
 
-class Store (object):
+class ItemView(gtk.Bin):
 	"""
-	Data model for the collection of drag items
-	"""
-	def __init__(self):
-		self.items = []
+	A widget to display one drag item
 
-	def __contains__(self, item):
-		return (item in self.items)
-	
-	def __iter__(self):
-		return iter(self.items)
-	
-	def __len__(self):
-		return len(self.items)
-
-	def append(self, item):
-		self.items.append(item)
-	
-	def remove(self, item):
-		self.items.remove(item)
-
-class DataController (gobject.GObject):
-	"""
 	Signals:
-	item-added: parameters: added Item
-	item-removed: parameters: removed Item
-	full-refresh: all of store should be reloaded. no parameters
+	activate: parameters: item
+	clicked: clicked with other button, parameters: item, event
+	close: close button clicked, paramters: item
+	dragged: item was dragged successfully, parameters: item, success
 	"""
-	__gtype_name__ = "DataController"
-	def __init__(self, cli_flags):
-		super(DataController, self).__init__()
-		self.cli_flags = cli_flags
-		self.store = Store()
+	__gtype_name__ = "ItemView"
 	
-	def handle_drop_data(self, info, selection_data):
+	def __init__(self, item):
 		"""
-		Handle incoming drop data
-		
-		return True if data was handled
+		Create widget for item
 		"""
-		if info == TARGET_TYPE_TEXT:
-			return self._get_text_from_selection(selection_data)
-		elif info == TARGET_TYPE_URI_LIST:
-			return self._get_files_from_selection(selection_data)
-		return False
+		super(ItemView, self).__init__()
 
-	def _get_text_from_selection(self, selection_data):
-		"""
-		internal method to handle dropped text
-		
-		@param selection_data: Contains the dropped data
-		@type selection_data: a gtk.SelectionData object.
-		"""
-		text = selection_data.get_text()
-		if text:
-			self._handle_new_item(text, TEXT_TYPE)
-			return True
+		self.button = gtk.Button("Placeholder Button", use_underline=False)
+		self.button.set_relief(gtk.RELIEF_NONE)
+		self.label = self.button.get_children()[0] #this is a label
+		self.label.set_justify(gtk.JUSTIFY_LEFT)
 
-	def _get_files_from_selection(self, selection_data):
-		"""
-		internal method to handle dropped files
+		# Create a hbox to contain the dragitem and
+		# a close button on the side
+		hbox = gtk.HBox(False,0)
+		hbox.pack_start(self.button, True, True, 0)
 		
-		@param selection_data: Contains the dropped data
-		@type selection_data: a gtk.SelectionData object.
-		"""
-		files = selection_data.get_uris()
-		from gnomevfs import get_local_path_from_uri
+		# close button
+		closebtn = gtk.Button("")
+		image = gtk.Image()
+		image.set_from_stock(gtk.STOCK_CLOSE, gtk.ICON_SIZE_MENU)
+		image.set_padding(0,0)
+		image.set_alignment(0, 0)
+		closebtn.set_image(image)
+		closebtn.set_relief(gtk.RELIEF_NONE)
+		closebtn.connect("clicked", self._cb_close_button, hbox)
+		closebtn.set_property("can-focus", False)
+		closebtn.set_property("height-request", 22)
+		closebtn.set_property("width-request", 22)
 		
-		for f in files:
-			try:
-				data = get_local_path_from_uri(f)
-				data_type = FILE_TYPE
-			except:
-				data = f
-				data_type = TEXT_TYPE
-			if data:
-				self._handle_new_item(data, data_type)
+		alignment = gtk.Alignment()
+		alignment.add(closebtn)
+		alignment.set(1, 0, 0, 0)
+		hbox.pack_start(alignment, False,False,0)
+
+		event_box = gtk.EventBox()
+		event_box.add(hbox)
+
+		self.add(event_box)
+		self.__child = event_box
+		self.__child.show_all()
+
+		self.set_item(item)
+		self.setup_signals()
+		self.set_as_drag_source()
+
+		tip = self.item.get_description()
+		tools = gtk.Tooltips()
+		tools.set_tip(event_box, tip)
+	
+	def setup_signals(self):
+		self.button.connect("clicked", self._cb_activate )
+		self.button.connect("button-press-event", self._cb_other_click)
+
+	def set_as_drag_source(self):
+		""" 
+		Make self a drag source
+		""" 
+		self.button.drag_source_set(gtk.gdk.BUTTON1_MASK,
+				self.item.get_targets(),
+				gtk.gdk.ACTION_DEFAULT | gtk.gdk.ACTION_COPY | gtk.gdk.ACTION_MOVE | gtk.gdk.ACTION_LINK)
+		self.button.connect("drag-data-get", self._cb_drag_send)
+		self.button.connect("drag-end", self._cb_drag_end)
+
+	# common widget-children stuff
+	def do_size_request (self, requisition):
+		requisition.width, requisition.height = self.__child.size_request ()
+
+	def do_size_allocate (self, allocation):
+		self.__child.size_allocate (allocation)
+
+	def do_forall (self, include_internals, callback, user_data):
+		callback (self.__child, user_data)
+	
+	def _cb_close_button(self, widget, event):
+		self.emit("close", self.item)
+	
+	def _cb_activate(self, widget):
+		self.emit("activate", self.item)
+	
+	def _cb_other_click(self, widget, event):
+		self.emit("clicked", self.item, event)
+	
+	def _cb_drag_end(self, widget, context):
+		""" 
+		Called when a drag ends
+		""" 
+		success = False
+		if context.dest_window:	
+			# Successful drag
+			success = True
+		self.emit("dragged", self.item, success)
+
+	def _cb_drag_send(self, widget, context, selection, target_type, event_time):
+		""" 
+		Write data for drop operation to active selection
+		""" 
+		self.item.write_to_selection(selection, target_type)
 		return True
+	
+	def get_widget(self):
+		return self.button
 
-	def _handle_new_item(self, data, type):
-		"""
-		Add a new item to the store
+	def get_item(self):
+		return self.item
 
-		Print it to stdout if needed
+	def set_item(self, obj):
 		"""
-		item = dragitem.make_item(data, type)
-		quiet = self.cli_flags.get("quiet", True)
-		paths = self.cli_flags.get("paths", True)
-		null = self.cli_flags.get("null", False)
-		if not quiet:
-			item.print_to(print_path=paths, null_terminate=null)
-		self.store.append(item)
-		self.emit("item-added", item)
-	
-	def add_item(self, data, type):
-		self._handle_new_item(data, type)
-	
-	def remove_item(self, item):
-		self.store.remove(item)
-		self.emit("item-removed", item)
-	
-	def check_if_valid(self, item):
+		Set the represented object
 		"""
-		Check if item is valid or remove
-		"""
-		if not item.is_valid() and item in self.store:
-			self.remove_item(item)
-	
-	def get_items(self):
-		return iter(self.store)
-
-	def activate(self, item):
-		"""
-		Activate one item
-		"""
-		if item.get_type() == FILE_TYPE:
-			open = preferences.get_bool("open", if_none=False)
-			if open:
-				self._open_file(item)
-				return
-		self.put_on_clipboard(item)
-
-	def _open_file(self, item):
-		"""
-		opens the file of the dragitem argument
-		"""
-		from gnome import url_show
-		file_uri = item.get_uri()
-		try:
-			url_show(file_uri)
-		except:
-			print_error("Could not open %s" % file_uri)
-	
-	def put_on_clipboard(self, item):
-		"""
-		copies item to clipboard
-		"""
-		# get default clipboard
-		clip = gtk.clipboard_get()
-		owner = clip.get_owner()
-		if owner is not None:
-			return
+		self.item = obj;
 		
-		drag_targets = item.get_targets()
-		done_ignored = lambda *x: None
-		clip.set_with_data(drag_targets, self._clipboard_copy,
-				done_ignored, user_data=item)
-		clip.set_can_store(drag_targets)
-		clip.store() # try to force immediate retrieval
+		def ellipsize(s, width, mark=".."):
+			"""
+			ellipsize (middle of) string s to width using mark
 
-	def _clipboard_copy(self, clipboard, selection_data, target_type, item):
-		"""
-		callback called when clipboard copy data is retrieved
-		"""
-		if item:
-			item.write_to_selection(selection_data, target_type)
+			for example ellipsize("python for all", 7, "..")
+			produces "pyt..ll"
+			"""
+			if len(s) < width:
+				return s
+			mark_len = len(mark)
+			tail = (width - mark_len)//2
+			return u"".join((s[:width - tail - mark_len], mark, s[-tail:]))
 		
-		return True
+		icon = self.item.get_icon()
+		name = self.item.get_name()
+		if icon:
+			icon_widget = gtk.Image()
+			icon_widget.set_from_pixbuf(icon)
+			self.button.set_image(icon_widget)
 
-gobject.type_register(DataController)
-gobject.signal_new("item-added", DataController, gobject.SIGNAL_RUN_LAST,
+			line_length = 35
+			# work around underline bug
+			name = name.replace("_", "__")
+		else:
+			line_length = 45
+
+		lines = name.split("\n")
+		name = u"\n".join(ellipsize(line, line_length) for line in lines)
+		self.button.set_label(name)
+		
+		self.button.set_alignment(0, 0.5)
+
+gobject.type_register(ItemView)
+gobject.signal_new("activate", ItemView, gobject.SIGNAL_RUN_LAST,
 		gobject.TYPE_BOOLEAN, (gobject.TYPE_PYOBJECT, ))
-gobject.signal_new("item-removed", DataController, gobject.SIGNAL_RUN_LAST,
+gobject.signal_new("clicked", ItemView, gobject.SIGNAL_RUN_LAST,
+		gobject.TYPE_BOOLEAN, (gobject.TYPE_PYOBJECT, gobject.TYPE_PYOBJECT))
+gobject.signal_new("close", ItemView, gobject.SIGNAL_RUN_LAST,
 		gobject.TYPE_BOOLEAN, (gobject.TYPE_PYOBJECT, ))
-gobject.signal_new("full-refresh", DataController, gobject.SIGNAL_RUN_LAST,
-		gobject.TYPE_BOOLEAN, ())
+gobject.signal_new("dragged", ItemView, gobject.SIGNAL_RUN_LAST,
+		gobject.TYPE_BOOLEAN, (gobject.TYPE_PYOBJECT, gobject.TYPE_INT))
 
 class WindowController(object):
 	"""
@@ -271,7 +266,7 @@ class WindowController(object):
 		self.window.set_icon(pixbuf)
 		
 		# Setup window as a drag TARGET
-		from dragitem import file_targets, text_targets
+		from shelfitem import file_targets, text_targets
 		self.window.drag_dest_set(gtk.DEST_DEFAULT_ALL, file_targets+text_targets, gtk.gdk.ACTION_DEFAULT | gtk.gdk.ACTION_COPY )
 		self.window.connect("drag-data-received", self.cb_drag_data_received)
 	
@@ -367,7 +362,7 @@ class WindowController(object):
 			self.vbox.remove(self.placeholder)
 			self.placeholder = None
 				
-		handle = dragitem.ItemView(item)	
+		handle = ItemView(item)	
 		# Add the dragitem & close package to main container
 		self.vbox.pack_start(handle, False, True, 0)
 		
