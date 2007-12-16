@@ -169,6 +169,7 @@ class dragbox(object):
 		Tries to connect ot already running instance
 
 		If none found, start a new dbus service
+		return success value
 		"""
 		from utils import print_debug, print_error
 		from version import dbus_enabled
@@ -183,21 +184,24 @@ class dragbox(object):
 		
 		send_success = False
 		try:
-			dclient = dbuscontrol.client()
+			dclient = dbuscontrol.Connection()
+		except dbuscontrol.ServiceUnavailable, info:
+			# Try to start service
+			print_debug(info)
+			print_debug("Trying to start dbus service")
+			try:
+				dserver = dbuscontrol.make_service()
+				dserver.set_delegate(self)
+			except Exception, info:
+				print_debug(info)
+				print_error("Failed to use dbus, might not be available")
+		else:
+			# Send data to running Service
 			iface = dclient.get_interface()
 			if files: iface.send_files(files)
 			if texts: iface.send_texts(texts)
 			send_success = True
 			print_debug("Sent files, quitting")
-		except Exception, info:
-			print_debug(info)
-			print_debug("Trying to start dbus service")
-			try:
-				dserver = dbuscontrol.make_server()
-				dserver.set_delegate(self)
-			except Exception, info:
-				print_debug(info)
-				print_error("Failed to use dbus, might not be available")
 		return send_success
  		
 	def check_file_exists(self, f, warn=True):

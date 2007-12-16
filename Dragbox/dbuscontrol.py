@@ -33,115 +33,116 @@ try:
 	from dbus.gobject_service import ExportedGObject
 except:
 	raise NotEnabledError("Dbus not available")
-    
-object_path = "/org/gna/dragbox"
-server_interface = "org.gna.DragboxIFace"
+
+import gobject
+
+default_object_path = "/default"
+service_interface = "org.gna.DragboxInterface"
 service_name = "org.gna.dragbox"
 
 
-class server(ExportedGObject):
-	""" 
+class Service(ExportedGObject):
+	"""
 	Provides a dbus server controller
 	Interface methods:
 	* ping
-	* send_files    
+	* send_files
 	* send_texts
-	 
-	""" 
-	def __init__(self, bus_name, object_path=object_path):
-		dbus.service.Object.__init__(self, bus_name, object_path)
+	"""
+	__gtype_name__ = "Service"
+	def __init__(self, bus_name, object_path=default_object_path):
+		dbus.service.Object.__init__(self, bus_name, default_object_path)
 		self.parent = None
 
 	def set_delegate(self, delegate):
-		""" 
-		set the delegate of the server 
-		@param delegate: The object receiving callbacks 
-		@type delegate: an object.  
-		""" 
+		"""
+		set the delegate of the service
+		@param delegate: The object receiving callbacks
+		@type delegate: an object.
+		"""
 		self.parent = delegate
 	
-	@dbus.service.method(server_interface)
+	@dbus.service.method(service_interface)
 	def send_file(self, f):
-		""" 
+		"""
 		dbus service method
 		remember to send absolute paths!
-		@param data: List of files to send to server parent 
-		@type data: a string object.   
-		 
-		""" 
+		@param data: List of files to send to service parent
+		@type data: a string object.
+		
+		"""
 		self.send_files([f])
 		
-	@dbus.service.method(server_interface)
+	@dbus.service.method(service_interface)
 	def send_files(self, data):
-		""" 
+		"""
 		dbus service method
 		remember to send absolute paths!
-		@param data: List of files to send to server parent 
-		@type data: a list object.   
-		 
-		""" 
+		@param data: List of files to send to service parent
+		@type data: a list object.
+		
+		"""
 		if self.parent: self.parent.add_files(data)
 	
-	@dbus.service.method(server_interface)
+	@dbus.service.method(service_interface)
 	def send_text(self, t):
-		""" 
+		"""
 		dbus service method
-		@param data: A string to send to server parent 
-		@type data: a string object.   
-		 
-		""" 
+		@param data: A string to send to service parent
+		@type data: a string object.
+		
+		"""
 		self.send_texts([t])
 			
-	@dbus.service.method(server_interface)
+	@dbus.service.method(service_interface)
 	def send_texts(self, data):
-		""" 
+		"""
 		dbus service method
-		@param data: List of texts to send to server parent 
-		@type data: a list object.   
-		 
-		""" 
+		@param data: List of texts to send to service parent
+		@type data: a list object.
+		
+		"""
 		if self.parent: self.parent.add_texts(data)
 	
-	@dbus.service.method(server_interface)
+	@dbus.service.method(service_interface)
 	def ping(self):
-		""" 
-		dbus service method 
+		"""
+		dbus service method
 		Tests the dbus connection
-		Sends activate_application 
-		 
-		""" 
+		Sends activate_application
+		
+		"""
 		if self.parent:
-			self.parent.activate_application() 
+			self.parent.activate_application()
 			return True
-		return False 
+		return False
+gobject.type_register(Service)
 
-
-def make_server():
-	""" 
-	Returns a server instance inited with correct service
-	information 
-	 
-	""" 
+def make_service():
+	"""
+	Returns a Service object
+	"""
 	session_bus = dbus.SessionBus()
 	bus_name = dbus.service.BusName(service_name, bus=session_bus)
-	# return an instance of the server class
-	return server(bus_name)
+	# return an instance of the Service
+	return Service(bus_name)
 
 
-class client(object):
-	u"""
-	Tries to connect to previously started server
-	
+class Connection(object):
 	"""
-	def __init__(self): 
+	Tries to connect to previously started Service
+	"""
+	def __init__(self):
 		bus = dbus.SessionBus()
-		dbusobj = bus.get_object('org.freedesktop.DBus', '/org/freedesktop/DBus')
+		dbus_name = 'org.freedesktop.DBus'
+		dbus_object_path = '/org/freedesktop/DBus'
+		dbusobj = bus.get_object(dbus_name, dbus_object_path)
 
 		# Check with dbus if service is available
-		dbusiface = dbus.Interface(dbusobj, 'org.freedesktop.DBus')
+		dbusiface = dbus.Interface(dbusobj, dbus_name)
 		if dbusiface.NameHasOwner(service_name):
-				proxy_obj = bus.get_object(service_name, object_path)
-				self.iface = dbus.Interface(proxy_obj, server_interface)
+				proxy_obj = bus.get_object(service_name, default_object_path)
+				self.iface = dbus.Interface(proxy_obj, service_interface)
 				self.iface.ping()
 		else:
 			self.iface = None
@@ -149,9 +150,9 @@ class client(object):
 			
 
 	def get_interface(self):
-		""" 
-		Returns the dbus interface to the "server" 
-		""" 
-		return self.iface 
+		"""
+		Returns the dbus interface to the "Service"
+		"""
+		return self.iface
 
-	 
+	
