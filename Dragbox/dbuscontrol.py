@@ -28,9 +28,9 @@ class NotEnabledError(ImportError, Error):
 
 try:
 	import dbus
-	import dbus.service
-	if getattr(dbus, 'version', (0,0,0)) >= (0,41,0):
-		import dbus.glib
+	from dbus.mainloop.glib import DBusGMainLoop
+	DBusGMainLoop(set_as_default=True)
+	from dbus.gobject_service import ExportedGObject
 except:
 	raise NotEnabledError("Dbus not available")
     
@@ -39,7 +39,7 @@ server_interface = "org.gna.DragboxIFace"
 service_name = "org.gna.dragbox"
 
 
-class server(dbus.service.Object):
+class server(ExportedGObject):
 	""" 
 	Provides a dbus server controller
 	Interface methods:
