@@ -15,7 +15,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301
-# USA 
+# USA
 
 import pygtk
 pygtk.require('2.0')
@@ -88,29 +88,29 @@ class DataController (gobject.GObject):
 		"""
 		if info == TARGET_TYPE_TEXT:
 			return self._get_text_from_selection(selection_data)
-		elif info == TARGET_TYPE_URI_LIST: 
+		elif info == TARGET_TYPE_URI_LIST:
 			return self._get_files_from_selection(selection_data)
 		return False
 
 	def _get_text_from_selection(self, selection_data):
-		""" 
-		internal method to handle dropped text 
+		"""
+		internal method to handle dropped text
 		
-		@param selection_data: Contains the dropped data 
-		@type selection_data: a gtk.SelectionData object.  
-		""" 
+		@param selection_data: Contains the dropped data
+		@type selection_data: a gtk.SelectionData object.
+		"""
 		text = selection_data.get_text()
 		if text:
 			self._handle_new_item(text, TEXT_TYPE)
 			return True
 
 	def _get_files_from_selection(self, selection_data):
-		""" 
-		internal method to handle dropped files 
+		"""
+		internal method to handle dropped files
 		
-		@param selection_data: Contains the dropped data 
-		@type selection_data: a gtk.SelectionData object.  
-		""" 
+		@param selection_data: Contains the dropped data
+		@type selection_data: a gtk.SelectionData object.
+		"""
 		files = selection_data.get_uris()
 		from gnomevfs import get_local_path_from_uri
 		
@@ -222,8 +222,8 @@ class WindowController(object):
 	menu.
 	"""
 	def __init__(self, controller, window_title):
-		""" 
-		""" 
+		"""
+		"""
 		self.item_views = {}
 		self.item_control = controller
 		self.placeholder = None
@@ -235,40 +235,40 @@ class WindowController(object):
 	def show_window(self):
 		"""
 		Moves the window to front
-		""" 
+		"""
 		self.window.deiconify()
 		self.window.present()
 		self.window.window.focus()
 		
-	def ready_window(self): 
-		""" 
+	def ready_window(self):
+		"""
 		Shows the controlled window
 		
 		sets window properties
-		""" 
+		"""
         # show it all
 		self.window.show_all()
 		self.adjust_window_size()		
 		# Check the sticky preference
 		stick = preferences.get_bool("stick", if_none=True)
-		if stick: 
+		if stick:
 			self.window.stick()		
 	
 	def quit_all(self, ignored=None):
-		""" 
+		"""
 		terminate the main loop on window destroy event
-		""" 
-		from utils import quit_dragbox 
+		"""
+		from utils import quit_dragbox
 		quit_dragbox()
 		
 	def create_window(self, name=None):
 		"""
-		create a new window 
+		create a new window
 		"""
 		self.window = gtk.Window(gtk.WINDOW_TOPLEVEL)
 		if name:
 			self.window.set_title(name)
-    
+
 		self.window.connect("destroy", self.quit_all)
 		self.window.connect("button-press-event", self.cb_window_click)
 
@@ -283,7 +283,7 @@ class WindowController(object):
 		scrollbox.add_with_viewport(self.vbox)
 		
 		# Add placeholder for newbies
-		self.make_placeholder() 
+		self.make_placeholder()
 		pixbuf = self.window.render_icon(gtk.STOCK_DND_MULTIPLE, gtk.ICON_SIZE_DIALOG)
 		self.window.set_icon(pixbuf)
 		
@@ -293,12 +293,12 @@ class WindowController(object):
 		self.window.connect("drag-data-received", self.cb_drag_data_received)
 	
 	def adjust_window_size(self, shrink=False):
-		""" 
-		Changes the window size to better fit the content 
+		"""
+		Changes the window size to better fit the content
 		
-		@param shrink: If the window is allowed to shrink horizontally 
-		@type shrink: a bool object.  
-		""" 
+		@param shrink: If the window is allowed to shrink horizontally
+		@type shrink: a bool object.
+		"""
 		#Resize window horizontally
 		minwidth = 200
 		minheight = 200
@@ -315,7 +315,7 @@ class WindowController(object):
 		if not self.item_views:
 			# Empty
 			self.make_placeholder()
-			return  
+			return
 		
 		w = max(minwidth, w)
 		h = max(minheight, h)
@@ -336,10 +336,10 @@ class WindowController(object):
 		# keep old width
 		win.resize(w,h)
 	
-	def make_placeholder(self): 
+	def make_placeholder(self):
 		self.placeholder = gtk.Label("Drag files and text here")
-		self.placeholder.set_sensitive(False) 
-		self.placeholder.show() 
+		self.placeholder.set_sensitive(False)
+		self.placeholder.show()
 		self.vbox.add(self.placeholder)
 	
 	def added_item(self, ctrl, item):
@@ -353,11 +353,11 @@ class WindowController(object):
 		self._remove_child(child)
 
 	def _remove_child(self, child, resize=True):
-		""" 
+		"""
 		Removes a child of the main container widget
 
 		child: the hbox child to be removed, a widget
-		""" 
+		"""
 		self.vbox.remove(child)
 		if resize:
 			self.adjust_window_size(shrink=True)
@@ -371,18 +371,18 @@ class WindowController(object):
 		for item in self.item_control.get_items():
 			self.add_dragitem(item, lazily=True)
 		gobject.timeout_add(50, self.adjust_window_size)
-		 
+		
 	def add_dragitem(self, item, lazily=False):
-		""" 
+		"""
 		Adds a dragitem's widget to the window's main container
 
 		item: Item to be added
 		lazily: if True, don't refresh after adding
-		""" 
+		"""
 		# Remove placeholder if there
 		if self.placeholder:
 			self.vbox.remove(self.placeholder)
-			self.placeholder = None 
+			self.placeholder = None
 				
 		handle = dragitem.ItemView(item)	
 		# Add the dragitem & close package to main container
@@ -393,22 +393,22 @@ class WindowController(object):
 		
 		# postpone showing added widget until .adjust_window_size
 		if not lazily:
-			from gobject import timeout_add 
+			from gobject import timeout_add
 			timeout_add(50, self.adjust_window_size)
 	
 	def _add_dragitem_callbacks(self, handle):
-		""" 
+		"""
 		Adds callbacks for individual dragitems
-		""" 
+		"""
 		handle.connect("activate", self.cb_dragitem_click)
 		handle.connect("clicked", self.cb_dragitem_other_click)
 		handle.connect("dragged", self.cb_dragitem_dragged)
 		handle.connect("close", self.cb_close_button)
 		
 	def cb_drag_data_received(self, widget, drag_context, x, y, selection_data, info, timestamp):
-		""" 
-		Callback when something is dropped on the window 
-		""" 
+		"""
+		Callback when something is dropped on the window
+		"""
 		source_widget = drag_context.get_source_widget()
 		if source_widget:
 			# this is an internal drag, do not handle
@@ -420,9 +420,9 @@ class WindowController(object):
 		drag_context.finish(True, False, timestamp)  #Finished w succ
 
 	def cb_dragitem_dragged(self, widget, item, success):
-		""" 
-		Callback when drags end 
-		""" 
+		"""
+		Callback when drags end
+		"""
 		if not success:	
 			return
 		# Successful drag
@@ -437,13 +437,13 @@ class WindowController(object):
 		# Make one quick and one slow to catch it all!
 		from gobject import timeout_add
 
-		check_valid = lambda wid, item: self.item_control.check_if_valid(item)  
+		check_valid = lambda wid, item: self.item_control.check_if_valid(item)
 		# Wait 0.1s and 3.0s
 		timeout_add(100, check_valid, widget, item)
 		timeout_add(3000, check_valid, widget, item)
 
-	def cb_close_button(self, widget, item): 
-		""" 
+	def cb_close_button(self, widget, item):
+		"""
 		Called when a drag item's close button is activated
 		"""
 		self.item_control.remove_item(item)
@@ -452,20 +452,20 @@ class WindowController(object):
 		self.item_control.activate(item)
 
 	def cb_dragitem_other_click(self, widget, item, event):
-		""" 
+		"""
 		callback when the mouse button is clicked on the window
-		handles mouse buttons 2 and 3 
-		""" 
+		handles mouse buttons 2 and 3
+		"""
 		if event.button is 3:
 			return self._popup_menu(widget, event, item)
 		# Propagate event
 		return False
 
-	def cb_window_click(self, widget, event, user_info=None): 
-		""" 
+	def cb_window_click(self, widget, event, user_info=None):
+		"""
 		Callback from button click in window
-		handles popup menu  
-		""" 
+		handles popup menu
+		"""
 		if event.button is 2:
 			return self._handle_move_drag(event)
 		if event.button is 3:
@@ -489,10 +489,10 @@ class WindowController(object):
 			(gtk.STOCK_QUIT, self.quit_all)
 			]
 		edit_items = [
-			(gtk.STOCK_COPY, copy_item), 
+			(gtk.STOCK_COPY, copy_item),
 			(gtk.STOCK_CUT, cut_item),
 			(gtk.STOCK_DELETE, remove_item),
-			(None, None) # Separator 
+			(None, None) # Separator
 			]
 		if item:
 			menu_items = edit_items + std
@@ -511,24 +511,24 @@ class WindowController(object):
 		return True
 	
 	def cb_stick_pref_changed(client, connection, entry, user_info):
-		""" 
+		"""
 		Callback from stick preference change
 		
-		@param client: gconf_client 
-		@type client: an object. 
+		@param client: gconf_client
+		@type client: an object.
 		
-		@param connection:   
-		@type connection: an object.  
+		@param connection:
+		@type connection: an object.
 		
-		@param entry: The gconf entry 
-		@type entry: a string object.    
-		""" 
+		@param entry: The gconf entry
+		@type entry: a string object.
+		"""
 		from utils import print_debug
-		print_debug("In window sticky callback") 
+		print_debug("In window sticky callback")
 		self.window.set_sticky(client.get_bool(entry))
 
 def _make_menu(items, user_info):
-	cmenu = gtk.Menu()    
+	cmenu = gtk.Menu()
 	# Create the menu items
 	for (name, callback) in items:
 		menu_item = gtk.ImageMenuItem(name)
