@@ -207,7 +207,6 @@ class WindowController(object):
 		preferences.notify_add("stick", self.cb_stick_pref_changed)
 		controller.connect("item-added", self.added_item)
 		controller.connect("item-removed", self.removed_item)
-		controller.connect("full-refresh", self.full_refresh)
 	
 	def show_window(self):
 		"""

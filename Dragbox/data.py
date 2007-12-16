@@ -49,7 +49,6 @@ class DataController (gobject.GObject):
 	Signals:
 	item-added: parameters: added Item
 	item-removed: parameters: removed Item
-	full-refresh: all of store should be reloaded. no parameters
 	"""
 	__gtype_name__ = "DataController"
 	def __init__(self):
@@ -182,6 +181,3 @@ gobject.signal_new("item-added", DataController, gobject.SIGNAL_RUN_LAST,
 		gobject.TYPE_BOOLEAN, (gobject.TYPE_PYOBJECT, ))
 gobject.signal_new("item-removed", DataController, gobject.SIGNAL_RUN_LAST,
 		gobject.TYPE_BOOLEAN, (gobject.TYPE_PYOBJECT, ))
-gobject.signal_new("full-refresh", DataController, gobject.SIGNAL_RUN_LAST,
-		gobject.TYPE_BOOLEAN, ())
-
