@@ -222,8 +222,6 @@ class WindowController(object):
 	menu.
 	"""
 	def __init__(self, controller, window_title):
-		"""
-		"""
 		self.item_views = {}
 		self.item_control = controller
 		self.placeholder = None
@@ -312,7 +310,7 @@ class WindowController(object):
 		(oldw, oldh) = win.get_size()
 		(w, h) = widget.size_request()
 		
-		if not self.item_views:
+		if not self.item_views and not self.placeholder:
 			# Empty
 			self.make_placeholder()
 			return
