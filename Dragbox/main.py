@@ -127,12 +127,20 @@ class dragbox(object):
 		returns a tuple of (files, texts, options)
 		"""
 		from getopt import gnu_getopt, GetoptError
-		short_opts = "nhf:t:vqpu0x"
+		short_opts = "hf:t:nvpu0ax"
 		long_opts = [
-			'help', 'file=', 'text=', 'no-fork',
-			'version', 'quiet' , 'paths', 'uris',
-			'null-terminate', 'window-title=',
-			'write-on-exit', 'no-quiet', 'get'
+			'help',
+			'file=',
+			'text=',
+			'no-fork',
+			'version',
+			'paths',
+			'uris',
+			'null-terminate',
+			'window-title=',
+			'write-on-exit',
+			'write-async',
+			'get'
 			]
 		try:
 			(options, arguments) = gnu_getopt(argv, short_opts, long_opts)
@@ -140,7 +148,8 @@ class dragbox(object):
 			print_error("Sorry, %s" % exception)
 			self.print_usage(usage_error=True)
 		prefs = {}
-		# Search for preferences
+		# store command line flags in `prefs`
+		# quiet: if True, output async
 		for (o,a) in options:
 			if o in ("-h", "--help"):
 				self.print_usage()
@@ -148,12 +157,8 @@ class dragbox(object):
 				self.print_version()
 			elif o in ("-n", "--no-fork"):
 				prefs["no-fork"] = True
-				if not prefs.get("quiet"): # make sure we don't ow
-					prefs["quiet"] = False
-			elif o in ("-q", "--quiet"):
 				prefs["quiet"] = True
-			elif o in ("--no-quiet"):
-				prefs["quiet"] = False
+				prefs["write-on-exit"] = True
 			elif o in ("-p", "--paths"):
 				prefs["paths"] = True
 			elif o in ("-u", "--uris"):
@@ -166,6 +171,10 @@ class dragbox(object):
 				# don't write _asyncronously_
 				prefs["quiet"] = True
 				prefs["write-on-exit"] = True
+			elif o in ("-a", "--write-async"):
+				# don't write _asyncronously_
+				prefs["quiet"] = False
+				prefs["write-on-exit"] = False
 			elif o in ("--get"):
 				prefs["get"] = True
 
