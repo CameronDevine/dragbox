@@ -28,7 +28,7 @@ class dragbox(object):
 	"""
 	def __init__(self):
 		"""
-		This class runs one instance of dragbox
+		Entrance point for the dragbox application
 
 		+ Read commandline
 		+ Try dbus connection
@@ -52,26 +52,29 @@ class dragbox(object):
 		nofork = self.cli_flags.get("no-fork")
 		self.identifier = self.cli_flags.get("identifier")
 
+		success = True
+		quit_done = False
 		if nofork:
 			self.dbus_connection = None
 		elif list_names:
 			self.get_dbus_names()
-			raise SystemExit
+			quit_done = True
 		else:
 			self.dbus_connection = self.get_dbus_connection()
 			if get:
 				success = self.try_get_data()
-				raise SystemExit(not success)
+				quit_done = True
 			elif not nofork and self.dbus_connection:
 				self.dbus_send(files, texts)
-				# Done, sent to other running instance
-				raise SystemExit 
+				quit_done = True
 			else:
-				self.start_dbus_service()
-				# Fork!
+				self.dbus_service = self.start_dbus_service()
+				# Fork to disconnect from terminal
 				pid = fork()
 				if pid:
-					raise SystemExit
+					quit_done = True
+		if quit_done:
+			raise SystemExit(not success)
 
 		(self.data_controller, self.writer) = self.init_data()
 		self.add_files(None, files)
@@ -79,6 +82,11 @@ class dragbox(object):
 		self.run_window()
 
 	def init_data(self):
+		"""
+		Create the data controller and a connected plugins.Writer
+
+		return a tuple of data controller and writer
+		"""
 		from data import DataController
 		data_controller = DataController()
 
@@ -106,6 +114,9 @@ class dragbox(object):
 		return writer
 	
 	def run_window(self):
+		"""
+		Retrieve the window controller, ready it and run the mainloop
+		"""
 		from window import WindowController
 		
 		window_title = self.cli_flags.get("window-title", "Dragbox")
@@ -279,6 +290,9 @@ class dragbox(object):
 		return True
 	
 	def data_requested(self, service, send_callback, error_callback):
+		"""
+		data-requested-callback from the dbus service
+		"""
 		print_debug("Data requested from %s" % service)
 		items = self.data_controller.get_items()
 		datas, types = [], []
@@ -286,13 +300,13 @@ class dragbox(object):
 			datas.append(item.get_object())
 			types.append(item.get_type())
 		send_callback(datas, types)
-		#error_callback(Exception())
 
 	def start_dbus_service(self):
 		"""
 		Create a dbus Service object
 
 		Set up signals for the service
+		return the created service or None
 		"""
 		import dbuscontrol
 		try:
@@ -301,12 +315,14 @@ class dragbox(object):
 			from utils import print_debug, print_error
 			print_debug(info)
 			print_error("Failed to use dbus, might not be available")
+			dbus_service = None
 		else:
-			self.dbus_service = dserver
-			self.dbus_service.connect("files-received", self.add_files)
-			self.dbus_service.connect("texts-received", self.add_texts)
-			self.dbus_service.connect("activate", self.activate_application)
-			self.dbus_service.connect("data-requested", self.data_requested)
+			dbus_service = dserver
+			dbus_service.connect("files-received", self.add_files)
+			dbus_service.connect("texts-received", self.add_texts)
+			dbus_service.connect("activate", self.activate_application)
+			dbus_service.connect("data-requested", self.data_requested)
+		return dbus_service
  		
 	def get_dbus_names(self):
 		from dbuscontrol import list_names
