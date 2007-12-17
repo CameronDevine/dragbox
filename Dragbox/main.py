@@ -57,23 +57,27 @@ class dragbox(object):
 			if pid:
 				raise SystemExit
 
-		self.init_data(files, texts)
-		self.run_window()
-
-	def init_data(self, files, texts):
-		from data import DataController
-		from plugins import Writer
-		self.data_controller = DataController()
-
-		quiet = self.cli_flags.get("quiet", True)
-		null_term = self.cli_flags.get("null", False)
-		paths = self.cli_flags.get("paths", True)
-		self.writer = Writer(paths, null_term)
-		if not quiet and not self.cli_flags.get("write-on-exit"):
-			self.data_controller.connect("item-added", self.writer.print_item)
-
+		(self.data_controller, self.writer) = self.init_data()
 		self.add_files(None, files)
 		self.add_texts(None, texts)
+		self.run_window()
+
+	def init_data(self):
+		from data import DataController
+		data_controller = DataController()
+
+		quiet = self.cli_flags.get("quiet", True)
+		onexit = self.cli_flags.get("write-on-exit", False)
+		if onexit or not quiet:
+			from plugins import Writer
+			null_term = self.cli_flags.get("null", False)
+			paths = self.cli_flags.get("paths", True)
+			writer = Writer(paths, null_term)
+			if not quiet:
+				data_controller.connect("item-added", writer.print_item)
+		else:
+			writer = None
+		return (data_controller, writer)
 	
 	def run_window(self):
 		from window import WindowController
@@ -93,8 +97,7 @@ class dragbox(object):
 	
 	def prepare_quit(self):
 		exit = self.cli_flags.get("write-on-exit")
-		quiet = self.cli_flags.get("quiet", True)
-		if not quiet and exit:
+		if self.writer and exit:
 			self.writer.print_all(self.data_controller)
 	
 	def read_opts(self, argv):
@@ -109,7 +112,7 @@ class dragbox(object):
 			'help', 'file=', 'text=', 'no-fork',
 			'version', 'quiet' , 'paths', 'uris',
 			'null-terminate', 'window-title=',
-			'write-on-exit'
+			'write-on-exit', 'no-quiet'
 			]
 		try:
 			(options, arguments) = gnu_getopt(argv, short_opts, long_opts)
@@ -129,6 +132,8 @@ class dragbox(object):
 					prefs["quiet"] = False
 			elif o in ("-q", "--quiet"):
 				prefs["quiet"] = True
+			elif o in ("--no-quiet"):
+				prefs["quiet"] = False
 			elif o in ("-p", "--paths"):
 				prefs["paths"] = True
 			elif o in ("-u", "--uris"):
@@ -138,7 +143,8 @@ class dragbox(object):
 			elif o in ("--window-title"):
 				prefs["window-title"] = a
 			elif o in ("-x", "--write-on-exit"):
-				prefs["quiet"] = False
+				# don't write _asyncronously_
+				prefs["quiet"] = True
 				prefs["write-on-exit"] = True
 
 		# Handle strongly typed items

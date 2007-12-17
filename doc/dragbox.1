@@ -19,7 +19,7 @@ Add file to the dragbox
 .TP 
 \fB\-t, \-\-text\fR  \fI"snippet"\fR
 Add "snippet" to the dragbox, as text. It is needed if you want to treat a
-path to an existing file as a text snippet.
+path to an existing file as text.
 .TP 
 \fB\-\-window\-title\fR  \fI"title"\fR
 Use window title "title". This will only have effect when the window is
@@ -30,10 +30,12 @@ Do not fork after launch. This will print received files and text snippets
 to standard output. The program will not try to communicate with already
 running instances of itself.
 .TP
-The following options apply only together with \-\-no\-fork
-.TP
 \fB\-q, \-\-quiet\fR
-Don't output dragged-to items to the standard output.
+Don't output dragged-to items to the standard output. This is default unless
+\-\-no\-fork is specified.
+.TP
+\fB\-\-no\-quiet\fR
+Output dragged-to items to the standard output as they are received.
 .TP
 \fB\-p, \-\-paths\fR
 Output the paths of dragged-in files. This is default.
