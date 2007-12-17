@@ -54,8 +54,8 @@ class dragbox(object):
 		else:
 			self.dbus_connection = self.get_dbus_connection()
 			if get:
-				self.try_get_data()
-				raise SystemExit
+				success = self.try_get_data()
+				raise SystemExit(not success)
 			elif not nofork and self.dbus_connection:
 				self.dbus_send(files, texts)
 				# Done, sent to other running instance
@@ -231,11 +231,12 @@ class dragbox(object):
 		from shelfitem import make_item
 		if not self.dbus_connection:
 			print_error("No running instance found")
-			return
+			return False
 		datas, types = self.dbus_connection.get_interface().get_data()
 		writer = self.make_writer()
 		for data, type in zip(datas, types):
 			writer.print_item(None, make_item(data, type))
+		return True
 	
 	def data_requested(self, service, send_callback, error_callback):
 		print_debug("Data requested from %s" % service)
