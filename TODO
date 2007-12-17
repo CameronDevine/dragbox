@@ -2,45 +2,37 @@ This is a free-form document, doesn't make sense at all..
 
 TODO
 ==========
-Wishlist
+
+Wishlist (Interface)
+--------
 
 * Prettier window, pretty icon, some cairo love if it's possible
 * IconView for displaying it all?
 * Cur layout (vert list) but multi-column
 * Systray icon! (wished by oskude-zocken) Alltray enough?
 * Add menu and/or toolbar (if appropriate)
+* Add slider preference for icon size
+* Listen to resize widget signals for the buttons for dynamic text width.
+
+Wishlist (Behavior)
+----
 
 * Save on exit, restore on launch
 * --force-file make everything a file, dump text and raw data to tmpfiles
-  and output the path to that
+  and use the path to that
 * Double-click to run files, all files copy on single-click. This goes
   together with the IconView suggestion
-
-For future release
-
-* Add slider preference for icon size
-* Icons distinguishing text and file and image datatypes
 * Add preference for which clipboard to copy to when clicking
-* Think about maybe adding a new model layer/class that handles the dragitem
-  collection
 * Accept ALL kinds of dragged datatypes as a special TYPE_DATA type, and
   images as some image type
 * Accept copy and paste in the window
-* Use dbus extensively
 * Implement --name flag to switch it's dbus name so you can have many
   different dragboxes!
-
-For next release
-
-* Convert path handling to pure URI handling with files
 * Make sure dragbox accepts either uris or files from the command line
-* Listen to resize widget signals for the buttons for dynamic text width.
 
-RELEASE PLANNING
-=======
-
-0.3 
-
-* make dbus a non-opitonal dependency
+Wishlist (Implementation)
+-------
+* Convert path handling to pure URI handling with files
+* Use dbus extensively
 
  vim: tw=76
