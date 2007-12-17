@@ -155,7 +155,7 @@ class dragbox(object):
 		try:
 			(options, arguments) = gnu_getopt(argv, short_opts, long_opts)
 		except GetoptError, exception:
-			print_error("Sorry, %s" % exception)
+			print_error("%s" % exception)
 			self.print_usage(usage_error=True)
 		prefs = {}
 		# store command line flags in `prefs`
@@ -346,30 +346,34 @@ class dragbox(object):
 		self.wc.show_window()
 		
 	def print_usage(self, usage_error=False):
-		print """
-Usage: %s [-nq] item [...]
+		usage_string = """
+Usage: dragbox [-naxpu0] [--get | --list] [--name id] [item ...]
 
     item                    add item to dragbox
-                            added as file if it is a valid path
+                            added as file if it is an existing path
 
     -t, --text "text"       add text
     -f, --file file         add file
 
-    --window-title name     set window title to name
+    --get                   output contents of a running dragbox
+    --list                  list running dragboxes by identifier
 
-    -n, --no-fork           don't fork (also disables use of dbus)
+    --name name             set identifier
+    --window-title title    set window title
+    -n, --no-fork           don't fork (also disables intercommunication)
 
-    The options below only apply with --no-fork:
-    -q, --quiet             don't print dragged-in items
+    Output options
+    -a, --write-async       write items as they are recieved
+    -x, --write-on-exit     write items on exit
     -p, --paths             print paths of dragged-in files (default)
     -u, --uris              print uris of dragged-in files
-    -0, --null-terminate    separate items' output with \\0, not \\n
-    -x, --write-on-exit     only write contents on exit
+    -0, --null-terminate    separate output items with \\0, not \\n
 
 
     -h, --help              display this help
     -v, --version           display version information
-		""" % "dragbox"
+		"""
+		print usage_string
 		raise SystemExit(usage_error)
 
 	def print_version(self):
