@@ -26,33 +26,30 @@ Use window title "title". This will only have effect when the window is
 first created.
 .TP
 \fB\-n, \-\-no\-fork\fR
-Do not fork after launch. This will print received files and text snippets
-to standard output. The program will not try to communicate with already
-running instances of itself.
+Do not fork after launch. This implies \-\-write\-on\-exit. The program will
+not be able to communicate with other instances of itself.
 .TP
-\fB\-q, \-\-quiet\fR
-Don't output dragged-to items to the standard output. This is default unless
-\-\-no\-fork is specified.
+\fB\-\-get\fR
+Query a running instance for its contents, output and exit. This respects
+settings affecting output format.
 .TP
-\fB\-\-no\-quiet\fR
-Output dragged-to items to the standard output as they are received.
+Output settings
+.TP
+\fB\-a, \-\-write\-async\fR
+Output dragged-to items to standard output as they are received.
+.TP
+\fB\-x, \-\-write\-on\-exit\fR
+Output contents of the dragbox to standard output at exit.
 .TP
 \fB\-p, \-\-paths\fR
-Output the paths of dragged-in files. This is default.
+Use absolute paths when outputing files. This is default.
 .TP
 \fB\-u, \-\-uris\fR
-Output the uris of dragged-in files.
+Use URIs when outputing files.
 .TP
 \fB\-0, \-\-null\-terminate\fR
 Separate dragged-in items' output with \\0, not \\n. This is useful together
 with \fBxargs \-0\fR
-.TP
-\fB\-x, \-\-write\-on\-exit\fR
-Postpone output; at exit the contents of the shelf will be output.
-.TP
-\fB\-\-get\fR
-Query a running instance for its contents, print it and exit. This respects
-settings affecting output format.
 .TP
 The following are generic options
 .TP 
@@ -74,7 +71,7 @@ Adds a text snippet to the currently running dragbox, or creates a new one.
 .TP
 \fBdragbox \-\-get \-0 | xargs \-0 tar cfz\fR backup.tar.gz
 Get current items and pipe to xargs to create a tarball. Note that this
-simple command will have problems if there are text items.
+simple command will have problems if contents include text items.
 
 .SH "TIPS AND TRICKS"
 Dragging in gnome works very well, but there are some hidden tricks that can
