@@ -1,4 +1,4 @@
 Makefile
 *.pyc
 *.pyo
-Dragbox/globals.py
+Dragbox/version.py
