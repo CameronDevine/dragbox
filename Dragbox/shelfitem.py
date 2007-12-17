@@ -49,6 +49,9 @@ class Item (object):
 	def get_type(self):
 		return self.type
 	
+	def get_object(self):
+		return self.object
+	
 	def get_description(self):
 		"""
 		Return a long description

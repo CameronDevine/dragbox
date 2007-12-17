@@ -19,7 +19,7 @@ Add file to the dragbox
 .TP 
 \fB\-t, \-\-text\fR  \fI"snippet"\fR
 Add "snippet" to the dragbox, as text. It is needed if you want to treat a
-path to an existing file as a text snippet.
+path to an existing file as text.
 .TP 
 \fB\-\-window\-title\fR  \fI"title"\fR
 Use window title "title". This will only have effect when the window is
@@ -30,10 +30,12 @@ Do not fork after launch. This will print received files and text snippets
 to standard output. The program will not try to communicate with already
 running instances of itself.
 .TP
-The following options apply only together with \-\-no\-fork
-.TP
 \fB\-q, \-\-quiet\fR
-Don't output dragged-to items to the standard output.
+Don't output dragged-to items to the standard output. This is default unless
+\-\-no\-fork is specified.
+.TP
+\fB\-\-no\-quiet\fR
+Output dragged-to items to the standard output as they are received.
 .TP
 \fB\-p, \-\-paths\fR
 Output the paths of dragged-in files. This is default.
@@ -48,6 +50,10 @@ with \fBxargs \-0\fR
 \fB\-x, \-\-write\-on\-exit\fR
 Postpone output; at exit the contents of the shelf will be output.
 .TP
+\fB\-\-get\fR
+Query a running instance for its contents, print it and exit. This respects
+settings affecting output format.
+.TP
 The following are generic options
 .TP 
 \fB\-h, \-\-help\fR
@@ -60,15 +66,15 @@ Displays version information and exits.
 .TP
 \fBdragbox\fR . file1.txt
 Adds the current directory and file1.txt to the currently running dragbox,
-or creates a new one. If file1.txt does not exist, it is added as text.
+or creates a new one. If file1.txt does not exist, its name is added as
+text.
 .TP
 \fBdragbox \-t\fR "Dragbox is cool"
 Adds a text snippet to the currently running dragbox, or creates a new one.
 .TP
-\fBdragbox \-n \-0 | xargs \-0 tar cfz\fR backup.tar.gz
-Starts dragbox empty without forking. Dragbox will pipe the dragged-in items
-to tar via xargs. When dragbox exits (normally you close the window), a tar
-archive of the dragged files is created.
+\fBdragbox \-\-get \-0 | xargs \-0 tar cfz\fR backup.tar.gz
+Get current items and pipe to xargs to create a tarball. Note that this
+simple command will have problems if there are text items.
 
 .SH "TIPS AND TRICKS"
 Dragging in gnome works very well, but there are some hidden tricks that can
