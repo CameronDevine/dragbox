@@ -1,4 +1,4 @@
-# Copyright (C) 2006 Ulrik Sverdrup
+# Copyright (C) 2006, 2007 Ulrik Sverdrup
 #
 #   dragbox -- Commandline drag-and-drop tool for GNOME
 #
