@@ -20,6 +20,7 @@
 """
 Listen to signals from the data controller and provide actions
 """
+from sys import stdout
 
 class Writer (object):
 	def __init__(self, print_paths, null_terminate):
@@ -30,7 +31,7 @@ class Writer (object):
 		"""
 		Print `item` to stdout
 		"""
-		item.print_to(None, self.print_paths, self.null_terminate)
+		item.print_to(stdout, self.print_paths, self.null_terminate)
 	
 	def print_all(self, controller):
 		"""

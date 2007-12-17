@@ -92,6 +92,17 @@ class Item (object):
 		Returns the preferred readable form of the dragitem
 		"""
 		return str(self.object)
+	def _print_self(self, text, stream, null_terminate):
+		"""
+		print `text` using the specified line ending
+
+		null_terminate: True if should be terminated with \0 (else \n)
+		"""
+		if null_terminate:
+			end = "\0"
+		else:
+			end = "\n"
+		stream.write(text + end)
 
 class TextItem (Item):
 	def __init__(self, obj):
@@ -104,12 +115,11 @@ class TextItem (Item):
 	def get_targets(self):
 		return text_targets
 
-	def print_to(self, stream=None, print_path=False, null_terminate=False):
+	def print_to(self, stream, print_path=False, null_terminate=False):
 		"""
 		Print the represented object
 		"""
-		text = self.object
-		print >>stream, text
+		self._print_self(self.object, stream, null_terminate)
 		
 class FileItem (Item):
 	def __init__(self, obj):
@@ -144,7 +154,7 @@ class FileItem (Item):
 		else:
 			return super(FileItem, self).write_to_selection(selection, target_type)
 			
-	def print_to(self, stream=None, print_path=False, null_terminate=False):
+	def print_to(self, stream, print_path=False, null_terminate=False):
 		"""
 		Print the represented object
 		"""
@@ -152,11 +162,7 @@ class FileItem (Item):
 			text = self.object
 		else:
 			text = self.get_uri()
-		if null_terminate:
-			end = "\0"
-		else:
-			end = "\n"
-		print >>stream, text + end,
+		self._print_self(text, stream, null_terminate)
 
 	def get_uri(self):
 		"""
