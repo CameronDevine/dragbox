@@ -26,13 +26,10 @@ Wishlist (Behavior)
 * Accept ALL kinds of dragged datatypes as a special TYPE_DATA type, and
   images as some image type
 * Accept copy and paste in the window
-* Implement --name flag to switch it's dbus name so you can have many
-  different dragboxes!
 * Make sure dragbox accepts either uris or files from the command line
 
 Wishlist (Implementation)
 -------
 * Convert path handling to pure URI handling with files
-* Use dbus extensively
 
  vim: tw=76
