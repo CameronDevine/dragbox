@@ -1,4 +1,5 @@
 sources = \
+        aboutdialog.py \
         data.py \
         dbuscontrol.py \
         __init__.py \

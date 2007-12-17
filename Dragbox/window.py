@@ -461,8 +461,11 @@ class WindowController(object):
 			copy_item(item)
 			remove_item(item)
 
+		from aboutdialog import show_about_dialog
+
 		std = [
 			(gtk.STOCK_PREFERENCES, prefs),
+			(gtk.STOCK_ABOUT, show_about_dialog),
 			(gtk.STOCK_QUIT, self.quit_all)
 			]
 		edit_items = [
