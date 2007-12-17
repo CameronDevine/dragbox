@@ -38,7 +38,7 @@ import gobject
 
 default_object_path = "/default"
 service_interface = "org.gna.DragboxInterface"
-service_name = "org.gna.dragbox"
+default_service_name = "org.gna.dragbox"
 
 class Service(ExportedGObject):
 	"""
@@ -112,34 +112,82 @@ gobject.signal_new("activate", Service, gobject.SIGNAL_RUN_LAST,
 gobject.signal_new("data-requested", Service, gobject.SIGNAL_RUN_LAST,
 		gobject.TYPE_BOOLEAN, (gobject.TYPE_PYOBJECT, gobject.TYPE_PYOBJECT))
 
-def make_service():
+def make_service(identifier=None):
 	"""
-	Returns a Service object
+	Return a service object
+
+	identifier: The object path, or None to use the default
 	"""
+	service_name = _make_service_name(identifier)
 	session_bus = dbus.SessionBus()
 	bus_name = dbus.service.BusName(service_name, bus=session_bus)
 	# return an instance of the Service
 	return Service(bus_name, object_path=default_object_path)
 
+def _make_service_name(identifier):
+	"""
+	make a service name from identifier
+
+	identifier: a one-word string
+
+	Return a sane default if identifier is None
+	"""
+	if identifier:
+		accept = "abcdefghijklmnopqrstuvwxyz"
+		name = "".join(c for c in identifier.lower() if c in accept)
+		identifier = name
+	if not identifier:
+		return default_service_name
+	else:
+		return default_service_name + "." + identifier
+
+def _get_dbus_interface(bus):
+	"""
+	Return the interface of the main dbus object on the given bus
+	"""
+	dbus_name = 'org.freedesktop.DBus'
+	dbus_object_path = '/org/freedesktop/DBus'
+	dbusobj =  bus.get_object(dbus_name, dbus_object_path)
+	return dbus.Interface(dbusobj, dbus_name)
+
+def list_names():
+	"""
+	Yield available dragbox services
+	"""
+	bus = dbus.SessionBus()
+	iface = _get_dbus_interface(bus)
+	bus_names = iface.ListNames()
+	for name in bus_names:
+		if name.startswith(default_service_name):
+			if name == default_service_name:
+				yield "(default)"
+			else:
+				basename = name.replace(default_service_name + ".", "")
+				yield basename
 
 class Connection(object):
 	"""
 	Tries to connect to previously started Service
 	"""
-	def __init__(self):
-		bus = dbus.SessionBus()
-		dbus_name = 'org.freedesktop.DBus'
-		dbus_object_path = '/org/freedesktop/DBus'
-		dbusobj = bus.get_object(dbus_name, dbus_object_path)
+	def __init__(self, identifier=None):
+		"""
+		Create a connection to a running instance
 
+		identifier: object path, or None to use the default
+
+		Throws ServiceUnavailable if no service found
+		"""
+		bus = dbus.SessionBus()
+		service_name = _make_service_name(identifier)
 		# Check with dbus if service is available
-		dbusiface = dbus.Interface(dbusobj, dbus_name)
+		dbusiface = _get_dbus_interface(bus)
 		if dbusiface.NameHasOwner(service_name):
 				proxy_obj = bus.get_object(service_name, default_object_path)
-				self.iface = dbus.Interface(proxy_obj, service_interface)
-		else:
-			self.iface = None
-			raise ServiceUnavailable("No running instance found")
+				if proxy_obj:
+					self.iface = dbus.Interface(proxy_obj, service_interface)
+					return
+		self.iface = None
+		raise ServiceUnavailable("%s not found" % service_name)
 			
 
 	def get_interface(self):

@@ -48,9 +48,15 @@ class dragbox(object):
 		self.cli_flags = cli_flags
 
 		get = self.cli_flags.get("get")
-		nofork = self.cli_flags.get("no-fork") # there is a cli flag
+		list_names = self.cli_flags.get("list-names")
+		nofork = self.cli_flags.get("no-fork")
+		self.identifier = self.cli_flags.get("identifier")
+
 		if nofork:
 			self.dbus_connection = None
+		elif list_names:
+			self.get_dbus_names()
+			raise SystemExit
 		else:
 			self.dbus_connection = self.get_dbus_connection()
 			if get:
@@ -103,6 +109,8 @@ class dragbox(object):
 		from window import WindowController
 		
 		window_title = self.cli_flags.get("window-title", "Dragbox")
+		if self.identifier:
+			window_title += (" (%s)" % self.identifier)
 		self.wc = WindowController(self.data_controller, window_title)
 		self.wc.ready_window()
 
@@ -140,7 +148,9 @@ class dragbox(object):
 			'window-title=',
 			'write-on-exit',
 			'write-async',
-			'get'
+			'get',
+			'name=',
+			'list'
 			]
 		try:
 			(options, arguments) = gnu_getopt(argv, short_opts, long_opts)
@@ -150,6 +160,7 @@ class dragbox(object):
 		prefs = {}
 		# store command line flags in `prefs`
 		# quiet: if True, output async
+		# list-names: if True, list running instances
 		for (o,a) in options:
 			if o in ("-h", "--help"):
 				self.print_usage()
@@ -177,6 +188,10 @@ class dragbox(object):
 				prefs["write-on-exit"] = False
 			elif o in ("--get"):
 				prefs["get"] = True
+			elif o in ("--name"):
+				prefs["identifier"] = a
+			elif o in ("--list"):
+				prefs["list-names"] = True
 
 		# Handle strongly typed items
 		files = []
@@ -200,6 +215,21 @@ class dragbox(object):
 		# Take rest as one text block
 		if text: texts.append(text)
 		return (files, texts, prefs)
+
+	def check_file_exists(self, f, warn=True):
+		"""
+		Check if a file exists
+		
+		f: a local path
+		warn: If True, print an error message and exit if nonexistant
+		"""
+		p = path.abspath(f)
+		if path.exists(p):
+			return p
+		if not warn:
+			return None
+		print_error("The file %s does not exist" % f)
+		raise SystemExit(1)
 		
 	def get_dbus_connection(self):
 		"""
@@ -216,7 +246,7 @@ class dragbox(object):
 			return None
 		
 		try:
-			dclient = dbuscontrol.Connection()
+			dclient = dbuscontrol.Connection(self.identifier)
 		except dbuscontrol.ServiceUnavailable, info:
 			return None
 		return dclient
@@ -239,7 +269,8 @@ class dragbox(object):
 		"""
 		from shelfitem import make_item
 		if not self.dbus_connection:
-			print_error("No running instance found")
+			name = self.identifier and self.identifier or "Default"
+			print_error("Shelf %s not found" % name)
 			return False
 		datas, types = self.dbus_connection.get_interface().get_data()
 		writer = self.make_writer()
@@ -265,7 +296,7 @@ class dragbox(object):
 		"""
 		import dbuscontrol
 		try:
-			dserver = dbuscontrol.make_service()
+			dserver = dbuscontrol.make_service(self.identifier)
 		except Exception, info:
 			from utils import print_debug, print_error
 			print_debug(info)
@@ -277,20 +308,13 @@ class dragbox(object):
 			self.dbus_service.connect("activate", self.activate_application)
 			self.dbus_service.connect("data-requested", self.data_requested)
  		
-	def check_file_exists(self, f, warn=True):
-		"""
-		Check if a file exists
-		
-		f: a local path
-		warn: If True, print an error message and exit if nonexistant
-		"""
-		p = path.abspath(f)
-		if path.exists(p):
-			return p
-		if not warn:
-			return None
-		print_error("The file %s does not exist" % f)
-		raise SystemExit(1)
+	def get_dbus_names(self):
+		from dbuscontrol import list_names
+		names = list(list_names())
+		print "%d shelves available" % len(names)
+		if names:
+			print " ",
+			print u"\n  ".join(names)
 		
 	def add_files(self, service, flist):
 		"""

@@ -15,16 +15,12 @@ shell.
 .SH "OPTIONS"
 .TP 
 \fB\-f, \-\-file\fR  \fIfile\fR
-Add file to the dragbox
+Add \fIfile\fR to the dragbox and report and error if it does not exist.
 .TP 
 \fB\-t, \-\-text\fR  \fI"snippet"\fR
-Add "snippet" to the dragbox, as text. It is needed if you want to treat a
-path to an existing file as text.
+Add \fIsnippet\fR to the dragbox as text. This is needed explicitly if you
+want to treat an existing path as text.
 .TP 
-\fB\-\-window\-title\fR  \fI"title"\fR
-Use window title "title". This will only have effect when the window is
-first created.
-.TP
 \fB\-n, \-\-no\-fork\fR
 Do not fork after launch. This implies \-\-write\-on\-exit. The program will
 not be able to communicate with other instances of itself.
@@ -33,6 +29,17 @@ not be able to communicate with other instances of itself.
 Query a running instance for its contents, output and exit. This respects
 settings affecting output format.
 .TP
+\fB\-\-name\fR  \fIname\fR
+Use identifier \fIname\fR. This can be used to have multiple dragboxes
+available.
+.TP
+\fB\-\-list\fR
+List running instances.
+.TP
+\fB\-\-window\-title\fR  \fItitle\fR
+Set window title to \fItitle\fR. This will only have effect when the window is
+first created.
+.TP 
 Output settings
 .TP
 \fB\-a, \-\-write\-async\fR
@@ -72,6 +79,9 @@ Adds a text snippet to the currently running dragbox, or creates a new one.
 \fBdragbox \-\-get \-0 | xargs \-0 tar cfz\fR backup.tar.gz
 Get current items and pipe to xargs to create a tarball. Note that this
 simple command will have problems if contents include text items.
+.TP
+\fBdragbox \-\-name\fR remember .
+Put the current directory on a shelf called "remember"
 
 .SH "TIPS AND TRICKS"
 Dragging in gnome works very well, but there are some hidden tricks that can
