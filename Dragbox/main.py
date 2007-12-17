@@ -20,7 +20,7 @@
 from sys import exit, argv
 from os import path, fork
 
-from utils import print_error
+from utils import print_error, print_debug
 
 class dragbox(object):
 	"""
@@ -47,15 +47,25 @@ class dragbox(object):
 
 		self.cli_flags = cli_flags
 
+		get = self.cli_flags.get("get")
 		nofork = self.cli_flags.get("no-fork") # there is a cli flag
-		if not nofork:
-			sent_to_dbus = self.try_dbus_send(files,texts)
-			if sent_to_dbus:
-				raise SystemExit # Done, sent to other running instance
-			# Fork!
-			pid = fork()
-			if pid:
+		if nofork:
+			self.dbus_connection = None
+		else:
+			self.dbus_connection = self.get_dbus_connection()
+			if get:
+				self.try_get_data()
 				raise SystemExit
+			elif not nofork and self.dbus_connection:
+				self.dbus_send(files, texts)
+				# Done, sent to other running instance
+				raise SystemExit 
+			else:
+				self.start_dbus_service()
+				# Fork!
+				pid = fork()
+				if pid:
+					raise SystemExit
 
 		(self.data_controller, self.writer) = self.init_data()
 		self.add_files(None, files)
@@ -69,15 +79,25 @@ class dragbox(object):
 		quiet = self.cli_flags.get("quiet", True)
 		onexit = self.cli_flags.get("write-on-exit", False)
 		if onexit or not quiet:
-			from plugins import Writer
-			null_term = self.cli_flags.get("null", False)
-			paths = self.cli_flags.get("paths", True)
-			writer = Writer(paths, null_term)
+			writer = self.make_writer()
 			if not quiet:
 				data_controller.connect("item-added", writer.print_item)
 		else:
 			writer = None
 		return (data_controller, writer)
+
+	def make_writer(self):
+		"""
+		Return a plugins.Writer object
+
+		Initialized with current null termination and
+		paths/uris settings
+		"""
+		from plugins import Writer
+		null_term = self.cli_flags.get("null", False)
+		paths = self.cli_flags.get("paths", True)
+		writer = Writer(paths, null_term)
+		return writer
 	
 	def run_window(self):
 		from window import WindowController
@@ -112,7 +132,7 @@ class dragbox(object):
 			'help', 'file=', 'text=', 'no-fork',
 			'version', 'quiet' , 'paths', 'uris',
 			'null-terminate', 'window-title=',
-			'write-on-exit', 'no-quiet'
+			'write-on-exit', 'no-quiet', 'get'
 			]
 		try:
 			(options, arguments) = gnu_getopt(argv, short_opts, long_opts)
@@ -146,6 +166,8 @@ class dragbox(object):
 				# don't write _asyncronously_
 				prefs["quiet"] = True
 				prefs["write-on-exit"] = True
+			elif o in ("--get"):
+				prefs["get"] = True
 
 		# Handle strongly typed items
 		files = []
@@ -170,40 +192,60 @@ class dragbox(object):
 		if text: texts.append(text)
 		return (files, texts, prefs)
 		
-	def try_dbus_send(self, files, texts):
+	def get_dbus_connection(self):
 		"""
 		Tries to connect ot already running instance
-
-		If none found, start a new dbus service
-		return success value
 		"""
-		from utils import print_debug, print_error
 		from version import dbus_enabled
 		if dbus_enabled != "yes":
-			return False #return with no success
+			return None #return with no success
 			
 		try:
 			import dbuscontrol
 		except ImportError, info:
 			print_error(info)
-			return False
+			return None
 		
-		send_success = False
 		try:
 			dclient = dbuscontrol.Connection()
 		except dbuscontrol.ServiceUnavailable, info:
-			# Try to start service
-			print_debug(info)
-			print_debug("Trying to start dbus service")
-			self.start_dbus_service()
-		else:
-			# Send data to running Service
-			iface = dclient.get_interface()
-			if files: iface.send_files(files)
-			if texts: iface.send_texts(texts)
-			send_success = True
-			print_debug("Sent files, quitting")
-		return send_success
+			return None
+		return dclient
+
+	def dbus_send(self, files, texts):
+		"""
+		Sends files, texts and activates
+		"""
+		# Send data to running Service
+		iface = self.dbus_connection.get_interface()
+		if files: iface.send_files(files)
+		if texts: iface.send_texts(texts)
+		iface.activate()
+		send_success = True
+		print_debug("Sent data to %s" % iface)
+	
+	def try_get_data(self):
+		"""
+		Send get_data method to another instance and try to get its data
+		"""
+		from shelfitem import make_item
+		if not self.dbus_connection:
+			print_error("No running instance found")
+			return
+		datas, types = self.dbus_connection.get_interface().get_data()
+		writer = self.make_writer()
+		for data, type in zip(datas, types):
+			writer.print_item(None, make_item(data, type))
+	
+	def data_requested(self, service, send_callback, error_callback):
+		print_debug("Data requested from %s" % service)
+		items = self.data_controller.get_items()
+		datas, types = [], []
+		for item in items:
+			datas.append(item.get_object())
+			types.append(item.get_type())
+		send_callback(datas, types)
+		#error_callback(Exception())
 
 	def start_dbus_service(self):
 		"""
@@ -223,6 +265,7 @@ class dragbox(object):
 			self.dbus_service.connect("files-received", self.add_files)
 			self.dbus_service.connect("texts-received", self.add_texts)
 			self.dbus_service.connect("activate", self.activate_application)
+			self.dbus_service.connect("data-requested", self.data_requested)
  		
 	def check_file_exists(self, f, warn=True):
 		"""

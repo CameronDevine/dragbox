@@ -52,6 +52,10 @@ class Service(ExportedGObject):
 	send_file, send_text: Send single objects. These
 	exported methods are for external methods to simplify
 	their interaction with dragbox.
+
+	data-requested signal: parameters send_callback and error_callback
+	on error, call error_callback with an exception instance. otherwise
+	send_callback should be called with two lists: datas, types.
 	"""
 	__gtype_name__ = "Service"
 
@@ -89,6 +93,14 @@ class Service(ExportedGObject):
 		activate application (bring to front)
 		"""
 		self.emit("activate")
+	
+	@dbus.service.method(service_interface, out_signature="asas",
+			async_callbacks=("send_callback", "error_callback"))
+	def get_data(self, send_callback, error_callback):
+		"""
+		activate application (bring to front)
+		"""
+		self.emit("data-requested", send_callback, error_callback)
 
 gobject.type_register(Service)
 gobject.signal_new("files-received", Service, gobject.SIGNAL_RUN_LAST,
@@ -97,6 +109,8 @@ gobject.signal_new("texts-received", Service, gobject.SIGNAL_RUN_LAST,
 		gobject.TYPE_BOOLEAN, (gobject.TYPE_PYOBJECT, ))
 gobject.signal_new("activate", Service, gobject.SIGNAL_RUN_LAST,
 		gobject.TYPE_BOOLEAN, ())
+gobject.signal_new("data-requested", Service, gobject.SIGNAL_RUN_LAST,
+		gobject.TYPE_BOOLEAN, (gobject.TYPE_PYOBJECT, gobject.TYPE_PYOBJECT))
 
 def make_service():
 	"""
@@ -123,7 +137,6 @@ class Connection(object):
 		if dbusiface.NameHasOwner(service_name):
 				proxy_obj = bus.get_object(service_name, default_object_path)
 				self.iface = dbus.Interface(proxy_obj, service_interface)
-				self.iface.activate()
 		else:
 			self.iface = None
 			raise ServiceUnavailable("No running instance found")
