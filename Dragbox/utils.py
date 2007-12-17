@@ -60,10 +60,7 @@ def run_process(proc, args):
 
 def quit_dragbox():
 	""" 
-	convenience method
 	terinates the gtk loop and exits 
-	
-	Does not return
 	""" 
 	from gtk import main_quit 
 	main_quit()
