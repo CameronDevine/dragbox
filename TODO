@@ -10,14 +10,9 @@ Wishlist
 * Systray icon! (wished by oskude-zocken) Alltray enough?
 * Add menu and/or toolbar (if appropriate)
 
-* --window-name settable window name (useful for scripts)
 * Save on exit, restore on launch
 * --force-file make everything a file, dump text and raw data to tmpfiles
   and output the path to that
-* "--paste"/"--get" switch, dumps contents of a running dragbox to stdout
-* -x, --write-on-exit only write to stdout what remains when the window is
-  closed
-* --async, opposite of --write-on-exit
 * Double-click to run files, all files copy on single-click. This goes
   together with the IconView suggestion
 
