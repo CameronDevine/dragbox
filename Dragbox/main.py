@@ -146,7 +146,7 @@ class dragbox(object):
 		returns a tuple of (files, texts, options)
 		"""
 		from getopt import gnu_getopt, GetoptError
-		short_opts = "hf:t:nvpu0ax"
+		short_opts = "hf:t:nvpu0axm:"
 		long_opts = [
 			'help',
 			'file=',
@@ -199,7 +199,7 @@ class dragbox(object):
 				prefs["write-on-exit"] = False
 			elif o in ("--get"):
 				prefs["get"] = True
-			elif o in ("--name"):
+			elif o in ("-m", "--name"):
 				prefs["identifier"] = a
 			elif o in ("--list"):
 				prefs["list-names"] = True
@@ -374,7 +374,7 @@ Usage: dragbox [-naxpu0] [--get | --list] [--name id] [item ...]
     --get                   output contents of a running dragbox
     --list                  list running dragboxes by identifier
 
-    --name name             set identifier
+    -m, --name name         set identifier
     --window-title title    set window title
     -n, --no-fork           don't fork (also disables intercommunication)
 
