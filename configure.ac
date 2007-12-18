@@ -19,7 +19,8 @@ AC_ARG_ENABLE(debug,
 	[debug_enabled=no])
 
 dnl
-dnl check for python2.4
+dnl check for python 2.4 or later
+dnl i don't know how to avoid python 3.0 issues here
 dnl
 AM_PATH_PYTHON([2.4])
 
@@ -49,21 +50,20 @@ dnl
 AS_AC_EXPAND(PREFIX, $prefix)
 AC_SUBST(PREFIX)
 
-gladedir="${datadir}/dragbox"
+mydatadir="${datadir}/dragbox"
 AS_AC_EXPAND(DATADIR, $datadir)
-AS_AC_EXPAND(GLADEDIR, $gladedir)
+AS_AC_EXPAND(MYDATADIR, $mydatadir)
 
 
 AC_OUTPUT([
 Makefile
 Dragbox/Makefile
 Dragbox/version.py
-glade/Makefile
+data/Makefile
 doc/Makefile
 ])
 
 echo
-echo Ready to build dragbox
-echo Options
+echo Configured dragbox
 echo dbus ....... $dbus_enabled
 echo debug ...... $debug_enabled
