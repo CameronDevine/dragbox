@@ -280,8 +280,11 @@ class dragbox(object):
 		"""
 		from shelfitem import make_item
 		if not self.dbus_connection:
+			# dbus is not available or the requested name
+			# is simply not there
 			name = self.identifier and self.identifier or "Default"
 			print_error("Shelf %s not found" % name)
+			self.get_dbus_names()
 			return False
 		datas, types = self.dbus_connection.get_interface().get_data()
 		writer = self.make_writer()
