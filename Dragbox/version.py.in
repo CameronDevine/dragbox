@@ -23,7 +23,7 @@
 package_name ="@PACKAGE@"
 prefix = "@prefix@"
 data_dir = "@DATADIR@"
-glade_directory = "@GLADEDIR@"
+glade_directory = "@MYDATADIR@"
 version = "@VERSION@"
 pref_id = "/apps/@PACKAGE@/"
 dbus_enabled = "@DBUS_ENABLED@"

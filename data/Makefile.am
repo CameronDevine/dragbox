@@ -1,4 +1,4 @@
-datafilesdir = "@GLADEDIR@"
+datafilesdir = "@MYDATADIR@"
 datafiles_DATA = \
 		preferences.glade
 
