@@ -1,7 +1,6 @@
-This is a free-form document, doesn't make sense at all..
-
 TODO
-==========
+====
+This is a free-form document, doesn't make sense at all..
 
 For 0.3 (tentatively)
 --------
@@ -29,7 +28,7 @@ Wishlist (Behavior)
 * Double-click to run files, all files copy on single-click. This goes
   together with the IconView suggestion
 * Add preference for which clipboard to copy to when clicking
-* Accept ALL kinds of dragged datatypes as a special TYPE_DATA type, and
+* Accept ALL kinds of dragged datatypes as a special `TYPE_DATA` type, and
   images as some image type
 * Accept copy and paste in the window
 * Make sure dragbox accepts either uris or files from the command line
@@ -38,4 +37,4 @@ Wishlist (Implementation)
 -------
 * Convert path handling to pure URI handling with files
 
- vim: tw=76
+ vim: tw=76 ft=mkd

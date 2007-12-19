@@ -1,8 +1,8 @@
 SUMMARY
 ==============
-Use: Drag items from the command line, and more
-Website: http://www.student.lu.se/~cif04usv/wiki/dragbox.html
-By Ulrik Sverdrup <ulrik.sverdrup@gmail.com>, released under GPLv2+
+Use: Drag items from the command line, and more  
+Website: http://www.student.lu.se/~cif04usv/wiki/dragbox.html  
+By Ulrik Sverdrup <ulrik.sverdrup@gmail.com>, released under GPLv2+  
 
 DESCRIPTION
 ==============
@@ -74,11 +74,11 @@ stand-alone branch "debian" in the git tree.
 
 CREDITS
 ==============
-Dragbox is licensed under the GNU GPL version 2 (or later)
-http://www.gnu.org/copyleft/gpl.html
+Dragbox is licensed under the GNU GPL version 2 (or later)  
+See http://www.gnu.org/copyleft/gpl.html
 
-By Ulrik Sverdrup 2006-2007
-ulrik.sverdrup@gmail.com
-http://www.student.lu.se/~cif04usv/
+By Ulrik Sverdrup 2006-2007  
+ulrik.sverdrup@gmail.com  
+http://www.student.lu.se/~cif04usv/  
 
- vim: tw=76
+ vim: tw=76 ft=mkd
