@@ -102,6 +102,8 @@ class Service(ExportedGObject):
 		"""
 		self.emit("data-requested", send_callback, error_callback)
 
+# See Service class declaration for
+# documentation of the signals
 gobject.type_register(Service)
 gobject.signal_new("files-received", Service, gobject.SIGNAL_RUN_LAST,
 		gobject.TYPE_BOOLEAN, (gobject.TYPE_PYOBJECT, ))
@@ -116,7 +118,7 @@ def make_service(identifier=None):
 	"""
 	Return a service object
 
-	identifier: The object path, or None to use the default
+	identifier: The service identifier, or None to use the default
 	"""
 	service_name = _make_service_name(identifier)
 	session_bus = dbus.SessionBus()
@@ -126,11 +128,9 @@ def make_service(identifier=None):
 
 def _make_service_name(identifier):
 	"""
-	make a service name from identifier
+	Make a service name from the string identifier
 
-	identifier: a one-word string
-
-	Return a sane default if identifier is None
+	Return default service name if identifier is None
 	"""
 	if identifier:
 		accept = "abcdefghijklmnopqrstuvwxyz"
@@ -152,7 +152,7 @@ def _get_dbus_interface(bus):
 
 def list_names():
 	"""
-	Yield available dragbox services
+	Yield available dragbox services by identifier
 	"""
 	bus = dbus.SessionBus()
 	iface = _get_dbus_interface(bus)
@@ -173,7 +173,7 @@ class Connection(object):
 		"""
 		Create a connection to a running instance
 
-		identifier: object path, or None to use the default
+		identifier: service identifier, or None to use the default
 
 		Throws ServiceUnavailable if no service found
 		"""
@@ -188,7 +188,6 @@ class Connection(object):
 					return
 		self.iface = None
 		raise ServiceUnavailable("%s not found" % service_name)
-			
 
 	def get_interface(self):
 		"""
@@ -196,4 +195,3 @@ class Connection(object):
 		"""
 		return self.iface
 
-	
