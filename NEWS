@@ -1,29 +1,44 @@
-17-03-2006	Ulrik Sverdrup <ulrik.sverdrup@gmail.com>
-		
-		* Add a script to search for the package if 
-		the python path is somehow wrong, making the 
-		package more robust to $prefix and $DESTDIR
-		* Fix an issue with scrolling
-		* Now files that are moved with drags are
-		removed, since Dragbox loses track of them.
-		
-16-03-2006	Ulrik Sverdrup <ulrik.sverdrup@gmail.com>
-		
-		I changed lots and built a whole application in the latest days
-		this file won't be updated until this project is stable, and
-		that's not now, even at our 0.2 release. 
-		Some features:
-		* Drag text and files to and from the dragbox
-		* Pipe text and files to and from the dragbox
-		* Limited preferences in the context menu
-		* Copy file path or text to clipboard on click
-		=> Read more in the man page
+NEWS
+====
+This is a review of the changes in the latest few versions
 
-08-03-2006	Ulrik Sverdrup <ulrik.sverdrup@gmail.com>
-		
-		* Added dbus support to make the app single-instance
+Version 0.3
+===========
+Released DD MM YYYY
+
+New features
+------------
+
+Dragbox can now handle multiple "shelves"
+
+* Allow multiple instances via --name, giving each a unique "id".
+* List running instances with --list
+
+More dynamic access to content is allowed
+
+* Allow --get any shelf, printing its current contents.
+* Implement --write-on-exit and make it default: Only write the final
+  contents to stdout. The old behavior is called --write-async
+* Allow the window title to be changed with --window-title. Note that this
+  has nothing to do with --name.
+
+Smaller changes
+---------------
+
+* The old output option, now known as --write-async, also output items given
+  on the initial command line for consistency.
+* Large internal refactoring. Internal hooks could allow for plugins do to
+  other things when items are added or removed.
+* Added about box
+* Window focus/bring to front made more reliable
+
+
+Older entries (mostly pruned)
+=============================
 
 07-03-2006	Ulrik Sverdrup <ulrik.sverdrup@gmail.com>
 		
 		* Initial coding
 		* Icon support via gnomevfs
+
+ vim: tw=76 ft=mkd
