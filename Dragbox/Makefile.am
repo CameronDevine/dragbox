@@ -4,6 +4,7 @@ sources = \
         dbuscontrol.py \
         __init__.py \
         main.py \
+        plugins.py \
         preferences_controller.py \
         preferences.py \
         shelfitem.py \
