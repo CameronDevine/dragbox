@@ -2,12 +2,6 @@ TODO
 ====
 This is a free-form document, doesn't make sense at all..
 
-For 0.3 (tentatively)
---------
-* handle paste into window
-* Write NEWS
-* do away with glade?
-
 Wishlist (Interface)
 --------
 
@@ -32,9 +26,11 @@ Wishlist (Behavior)
   images as some image type
 * Accept copy and paste in the window
 * Make sure dragbox accepts either uris or files from the command line
+* handle paste into window
 
 Wishlist (Implementation)
 -------
 * Convert path handling to pure URI handling with files
+* do away with glade?
 
  vim: tw=76 ft=mkd
