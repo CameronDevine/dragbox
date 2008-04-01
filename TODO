@@ -27,6 +27,7 @@ Wishlist (Behavior)
 * Accept copy and paste in the window
 * Make sure dragbox accepts either uris or files from the command line
 * handle paste into window
+* Use a gconf schema
 
 Wishlist (Implementation)
 -------
