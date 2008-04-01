@@ -54,7 +54,7 @@ class preferences_controller(object):
 			from sys import argv
 			prog_location = path.abspath(argv[0])
 			(head, tail) = path.split(prog_location)
-			glade_file = path.join(head, "glade", glade_filename)
+			glade_file = path.join(head, "data", glade_filename)
 			print_debug(glade_file)
 			
 		print_debug("Loading %s" % glade_file)
