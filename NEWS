@@ -32,13 +32,4 @@ Smaller changes
 * Added about box
 * Window focus/bring to front made more reliable
 
-
-Older entries (mostly pruned)
-=============================
-
-07-03-2006	Ulrik Sverdrup <ulrik.sverdrup@gmail.com>
-		
-		* Initial coding
-		* Icon support via gnomevfs
-
  vim: tw=76 ft=mkd
