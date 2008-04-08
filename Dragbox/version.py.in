@@ -28,7 +28,9 @@ version = "@VERSION@"
 pref_id = "/apps/@PACKAGE@/"
 dbus_enabled = "@DBUS_ENABLED@"
 debug_enabled = "@DEBUG_ENABLED@"
+git_version = "$Format:%H$"
+git_date = "$Format:%cD$"
 
-copyright_info = """(C) 2006, 2007, Ulrik Sverdrup
+copyright_info = """(C) 2006--2008, Ulrik Sverdrup
 dragbox is free software; it is distributed under
 the terms of the GNU General Public License."""
