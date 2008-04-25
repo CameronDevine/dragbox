@@ -154,7 +154,10 @@ def list_names():
 	"""
 	Yield available dragbox services by identifier
 	"""
-	bus = dbus.SessionBus()
+	try:
+		bus = dbus.SessionBus()
+	except:
+		raise ServiceUnavailable("Could not get dbus session bus")
 	iface = _get_dbus_interface(bus)
 	bus_names = iface.ListNames()
 	for name in bus_names:
@@ -177,7 +180,11 @@ class Connection(object):
 
 		Throws ServiceUnavailable if no service found
 		"""
-		bus = dbus.SessionBus()
+		try:
+			bus = dbus.SessionBus()
+		except:
+			raise ServiceUnavailable("Could not get dbus session bus")
+
 		service_name = _make_service_name(identifier)
 		# Check with dbus if service is available
 		dbusiface = _get_dbus_interface(bus)
