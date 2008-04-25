@@ -62,13 +62,18 @@ def quit_dragbox():
 	""" 
 	terinates the gtk loop and exits 
 	""" 
-	from gtk import main_quit 
-	main_quit()
+	from gtk import main_quit, main_level
+	from sys import exit
 	
 	# Make sure we output it all 
 	from sys import stdout, stderr
 	stdout.flush()
 	stderr.flush()
+
+	if main_level():
+		main_quit()
+	else:
+		exit()
 	
 def print_error(string):
 	""" 

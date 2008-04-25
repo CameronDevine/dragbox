@@ -243,6 +243,13 @@ class WindowController(object):
 		create a new window
 		"""
 		self.window = gtk.Window(gtk.WINDOW_TOPLEVEL)
+		window_display = self.window.get_display()
+		print_debug("Window display is %s" % window_display)
+		if not window_display:
+			from utils import quit_dragbox
+			print_error("Could not get X Display")
+			quit_dragbox()
+
 		if name:
 			self.window.set_title(name)
 
