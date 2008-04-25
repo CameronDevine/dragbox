@@ -2,6 +2,24 @@ NEWS
 ====
 This is a review of the changes in the latest few versions
 
+Version 0.4
+===========
+Released 25 April 2008
+
+This is a bugfix release. It is a major version number since the
+dependencies have changed.
+
+Dependency changes
+------------------
+
+* Dbus is now a mandatory dependency (python-dbus)
+
+Bug fixes
+---------
+
+* Dragbox handles a stale environment much better. As a side effect, it does
+  not use or respect `DBUS_SESSION_BUS_ADDRESS` anymore.
+
 Version 0.3
 ===========
 Released 3 April 2008
