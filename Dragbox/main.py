@@ -244,12 +244,8 @@ class dragbox(object):
 		
 	def get_dbus_connection(self):
 		"""
-		Tries to connect ot already running instance
+		Tries to connect to already running instance
 		"""
-		from version import dbus_enabled
-		if dbus_enabled != "yes":
-			return None #return with no success
-			
 		try:
 			import dbuscontrol
 		except ImportError, info:

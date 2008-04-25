@@ -8,11 +8,6 @@ AM_MAINTAINER_MODE
 
 dnl options
 
-AC_ARG_ENABLE(dbus,
-	AS_HELP_STRING(--disable-dbus, disable dbus @<:@default=no@:>@),
-	[dbus_enabled=$enableval],
-	[dbus_enabled=yes])
-
 AC_ARG_ENABLE(debug,
 	AS_HELP_STRING(--enable-debug, enable debug @<:@default=no@:>@),
 	[debug_enabled=$enableval],
@@ -33,13 +28,8 @@ AC_PYTHON_MODULE(gtk.glade, exit)
 AC_PYTHON_MODULE(gnomevfs, exit)
 AC_PYTHON_MODULE(gnome.ui, exit)
 AC_PYTHON_MODULE(gconf, exit)
-AC_PYTHON_MODULE(dbus)
-if test $HAVE_PYMOD_DBUS = no
-then
-	dbus_enabled=no
-fi
+AC_PYTHON_MODULE(dbus, exit)
 
-AS_AC_EXPAND(DBUS_ENABLED, $dbus_enabled)
 AS_AC_EXPAND(DEBUG_ENABLED, $debug_enabled)
 
 dnl
@@ -65,5 +55,4 @@ doc/Makefile
 
 echo
 echo Configured dragbox
-echo dbus ....... $dbus_enabled
 echo debug ...... $debug_enabled

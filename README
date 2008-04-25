@@ -41,7 +41,7 @@ make some things easier.
 INSTALLATION
 ==============
 Dragbox requires Python v2.4 and the following python modules: pygtk, gtk,
-gtk.glade, gnomevfs, gnome, gconf, dbus (dbus is optional). On Debian,
+gtk.glade, gnomevfs, gnome, gconf, dbus. On Debian,
 installing the packages python-glade2 and python-gnome2 should be enough.
 
 Installation from source is simple, just the usual:
