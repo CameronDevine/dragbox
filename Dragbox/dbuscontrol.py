@@ -26,6 +26,25 @@ class ServiceUnavailable(Error):
 class NotEnabledError(ImportError, Error):
 	pass
 
+def _clear_dbus_environment():
+	"""
+	This is an evil run-on-import function to reset
+	dbus' environment
+
+	Here we try unsetting DBUS_SESSION_BUS_ADDRESS to
+	make dbus recover it from the current X session.
+	(debian bug #475448)
+	"""
+	from os import unsetenv, getenv
+	from utils import print_debug
+	bus_address_env_name = "DBUS_SESSION_BUS_ADDRESS"
+	bus = None
+
+	print_debug("Unsetting %s, to defend against stale environment" %
+			bus_address_env_name)
+	unsetenv(bus_address_env_name)
+
+_clear_dbus_environment()
 try:
 	import dbus
 	from dbus.mainloop.glib import DBusGMainLoop
@@ -150,14 +169,26 @@ def _get_dbus_interface(bus):
 	dbusobj =  bus.get_object(dbus_name, dbus_object_path)
 	return dbus.Interface(dbusobj, dbus_name)
 
-def list_names():
+def _get_dbus_session_bus():
 	"""
-	Yield available dragbox services by identifier
+	Get the dbus SessionBus
+
+	Raises ServiceUnavailable if dbus is not available
 	"""
+	from utils import print_debug
+	bus = None
+
 	try:
 		bus = dbus.SessionBus()
 	except:
 		raise ServiceUnavailable("Could not get dbus session bus")
+	return bus
+
+def list_names():
+	"""
+	Yield available dragbox services by identifier
+	"""
+	bus = _get_dbus_session_bus()
 	iface = _get_dbus_interface(bus)
 	bus_names = iface.ListNames()
 	for name in bus_names:
@@ -180,10 +211,7 @@ class Connection(object):
 
 		Throws ServiceUnavailable if no service found
 		"""
-		try:
-			bus = dbus.SessionBus()
-		except:
-			raise ServiceUnavailable("Could not get dbus session bus")
+		bus = _get_dbus_session_bus()
 
 		service_name = _make_service_name(identifier)
 		# Check with dbus if service is available
