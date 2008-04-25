@@ -32,7 +32,8 @@ not be able to communicate with other instances of itself.
 .TP
 \fB\-\-get\fR
 Query a running instance for its contents, output and exit. This respects
-settings affecting output format.
+settings affecting output format. Note that \-\-get takes no arguments; use
+\-\-name to specify which shelf to get.
 .TP
 \fB\-m, \-\-name\fR  \fIname\fR
 Use shelf identifier \fIname\fR. This can be used to have multiple dragboxes
@@ -110,6 +111,12 @@ like the selection disappeared. In many cases it's still there, you can try
 to drag it without focusing the window (see above)
 
 Type escape while dragging to cancel the drag
+
+.SH "ACCESSING DRAGBOX"
+Dragbox needs an X session to run and display its shelves.  However, to access
+dragbox shelves from non-graphical sessions, all you need is to make sure
+dragbox knows which X session to connect to. It might be enough to define the
+DISPLAY variable.
 
 .SH "AUTHOR"
 dragbox was written by  Ulrik Sverdrup <ulrik.sverdrup@gmail.com>
