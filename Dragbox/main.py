@@ -329,7 +329,12 @@ class dragbox(object):
  		
 	def get_dbus_names(self):
 		from dbuscontrol import list_names
-		names = list(list_names())
+		from utils import print_error
+		try:
+			names = list(list_names())
+		except Exception, info:
+			print_error(info)
+			return
 		print "%d shelves available" % len(names)
 		if names:
 			print " ",
