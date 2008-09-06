@@ -1,7 +1,7 @@
 SUMMARY
 ==============
 Use: Drag items from the command line, and more  
-Website: http://users.student.lth.se/f04us/wiki/dragbox/  
+Website: http://kaizer.se/wiki/dragbox/  
 By Ulrik Sverdrup <ulrik.sverdrup@gmail.com>, released under GPLv2+
 
 DESCRIPTION
@@ -74,9 +74,8 @@ CREDITS
 Dragbox is licensed under the GNU GPL version 2 (or later)  
 See http://www.gnu.org/copyleft/gpl.html
 
-By Ulrik Sverdrup 2006-2008  
+By Ulrik Sverdrup 2006--2008  
 ulrik.sverdrup@gmail.com  
-http://users.student.lth.se/f04us/
-(old: http://www.student.lu.se/~cif04usv/ )
+http://kaizer.se/  
 
  vim: tw=76 ft=mkd
