@@ -21,17 +21,34 @@
 
 def find_package_path():
 	"""Return the directory that contains the Dragbox modules."""
+	from glob import glob
 	from os import path
+	import site
+	import sys
+	import sysconfig
 
 	script_dir = path.dirname(path.abspath(__file__))
-	candidates = [
-		path.join(script_dir, "Dragbox"),
-		path.join(path.dirname(script_dir), "lib", "python3", "dist-packages",
-			"Dragbox"),
-		path.join(path.dirname(script_dir), "lib", "python3", "site-packages",
-			"Dragbox"),
-		path.join(path.dirname(script_dir), "lib", "python", "Dragbox"),
-	]
+	bases = {
+		script_dir,
+		path.dirname(script_dir),
+		sys.prefix,
+		sys.exec_prefix,
+	}
+	candidates = [path.join(script_dir, "Dragbox")]
+	for base in bases:
+		candidates.extend(glob(path.join(base, "lib", "python*", "site-packages",
+			"Dragbox")))
+		candidates.extend(glob(path.join(base, "lib", "python*", "dist-packages",
+			"Dragbox")))
+		candidates.append(path.join(base, "lib", "site-packages", "Dragbox"))
+		candidates.append(path.join(base, "lib", "dist-packages", "Dragbox"))
+	candidates.extend([
+		path.join(sysconfig.get_path("purelib"), "Dragbox"),
+		path.join(sysconfig.get_path("platlib"), "Dragbox"),
+	])
+	for site_dir in site.getsitepackages():
+		candidates.append(path.join(site_dir, "Dragbox"))
+	candidates.append(path.join(site.getusersitepackages(), "Dragbox"))
 	for candidate in candidates:
 		if path.exists(candidate):
 			return candidate
@@ -52,6 +69,3 @@ except ImportError:
 if __name__ == "__main__":
     dragbox()
     
-
-
-
