@@ -17,8 +17,8 @@
 # Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301
 # USA
 
-from sys import exit, argv
-from os import path, fork
+from sys import argv, exit
+from os import path
 
 from utils import print_error, print_debug
 
@@ -69,10 +69,6 @@ class dragbox(object):
 				quit_done = True
 			else:
 				self.dbus_service = self.start_dbus_service()
-				# Fork to disconnect from terminal
-				pid = fork()
-				if pid:
-					quit_done = True
 		if quit_done:
 			raise SystemExit(not success)
 
@@ -126,8 +122,9 @@ class dragbox(object):
 		self.wc.ready_window()
 
 		try:
-			from gtk import main
-			main()
+			from gi.repository import Gtk
+
+			Gtk.main()
 		except KeyboardInterrupt:
 			# catch ctrl-c and exit nicely
 			pass
@@ -165,7 +162,7 @@ class dragbox(object):
 			]
 		try:
 			(options, arguments) = gnu_getopt(argv, short_opts, long_opts)
-		except GetoptError, exception:
+		except GetoptError as exception:
 			print_error("%s" % exception)
 			self.print_usage(usage_error=True)
 		prefs = {}
@@ -248,13 +245,13 @@ class dragbox(object):
 		"""
 		try:
 			import dbuscontrol
-		except ImportError, info:
+		except ImportError as info:
 			print_error(info)
 			return None
 		
 		try:
 			dclient = dbuscontrol.Connection(self.identifier)
-		except dbuscontrol.ServiceUnavailable, info:
+		except dbuscontrol.ServiceUnavailable as info:
 			return None
 		return dclient
 
@@ -310,7 +307,7 @@ class dragbox(object):
 		import dbuscontrol
 		try:
 			dserver = dbuscontrol.make_service(self.identifier)
-		except Exception, info:
+		except Exception as info:
 			from utils import print_debug, print_error
 			print_debug(info)
 			print_error("Failed to use dbus, might not be available")
@@ -328,13 +325,13 @@ class dragbox(object):
 		from utils import print_error
 		try:
 			names = list(list_names())
-		except Exception, info:
+		except Exception as info:
 			print_error(info)
 			return
-		print "%d shelves available" % len(names)
+		print("%d shelves available" % len(names))
 		if names:
-			print " ",
-			print u"\n  ".join(names)
+			print(" ")
+			print("\n  ".join(names))
 		
 	def add_files(self, service, flist):
 		"""
@@ -393,11 +390,10 @@ Usage: dragbox [-naxpu0] [--get | --list] [--name id] [item ...]
     -h, --help              display this help
     -v, --version           display version information
 		"""
-		print usage_string
+		print(usage_string)
 		raise SystemExit(usage_error)
 
 	def print_version(self):
 		import version
-		print "%s %s\n\n%s" % (version.package_name, version.version, version.copyright_info)
+		print("%s %s\n\n%s" % (version.package_name, version.version, version.copyright_info))
 		raise SystemExit
-

@@ -1,87 +1,88 @@
-# Copyright (C) 2006 Ulrik Sverdrup
-#
-#   dragbox -- Commandline drag-and-drop tool for GNOME
-#
-# This program is free software; you can redistribute it and/or modify
-# it under the terms of the GNU General Public License as published by
-# the Free Software Foundation; either version 2 of the License, or
-# (at your option) any later version.
-#
-# This program is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU General Public License for more details.
-#
-# You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301
-# USA
+"""Preference storage for Dragbox."""
 
-u"""
-Preference database handlers
-interfaces with gconf
-"""
+from __future__ import annotations
+
+from configparser import ConfigParser
+from pathlib import Path
+from typing import Callable, Dict, List, Optional, Tuple
+
 from version import pref_id
 
-from gconf import client_get_default
-shared_client = client_get_default()
+_DEFAULTS = {
+    "stick": True,
+    "open": False,
+    "remove": False,
+}
+
+
+class PreferenceStore:
+	def __init__(self) -> None:
+		self._path = Path.home() / ".config" / "dragbox" / "preferences.ini"
+		self._values: Dict[str, bool] = {}
+		self._callbacks: Dict[str, List[Tuple[Callable, object]]] = {}
+		self._load()
+
+	def _normalize_key(self, key: str) -> str:
+		return key.removeprefix(pref_id) if key.startswith(pref_id) else key
+
+	def _load(self) -> None:
+		self._values.update(_DEFAULTS)
+		if not self._path.exists():
+			return
+
+		parser = ConfigParser()
+		parser.read(self._path)
+		if not parser.has_section("preferences"):
+			return
+
+		for key, default in _DEFAULTS.items():
+			if parser.has_option("preferences", key):
+				self._values[key] = parser.getboolean("preferences", key)
+			else:
+				self._values[key] = default
+
+	def _save(self) -> None:
+		self._path.parent.mkdir(parents=True, exist_ok=True)
+		parser = ConfigParser()
+		parser.add_section("preferences")
+		for key, value in sorted(self._values.items()):
+			parser.set("preferences", key, "true" if value else "false")
+		with self._path.open("w", encoding="utf-8") as handle:
+			parser.write(handle)
+
+	def get_bool(self, key: str, if_none: Optional[bool] = None) -> Optional[bool]:
+		key = self._normalize_key(key)
+		return self._values.get(key, if_none)
+
+	def set_bool(self, key: str, value: bool) -> None:
+		key = self._normalize_key(key)
+		changed = self._values.get(key) != bool(value)
+		self._values[key] = bool(value)
+		self._save()
+		if changed:
+			for callback, user_info in self._callbacks.get(key, []):
+				callback(self, None, key, user_info)
+
+	def notify_add(self, key: str, callback, user_info=None) -> None:
+		key = self._normalize_key(key)
+		self._callbacks.setdefault(key, []).append((callback, user_info))
+
+
+shared_client = PreferenceStore()
+
 
 def get_gconf_client():
-	"""
-	Returns a gconf client object
-	"""
+	"""Return the shared preference store."""
 	return shared_client
-	
+
+
 def get_bool(key, if_none=None):
-	""" 
-	get a bool value
-	
-	@param key: key in the application domain to get 
-	@type key: a string object. 
-	
-	@param if_none: Placeholder if no value is set 
-	@type if_none: a bool object.    
-	""" 
-	client = shared_client
-	gcvalue = client.get_without_default(pref_id + key)
-	 
- 	if gcvalue:
- 		value = gcvalue.get_bool()
- 	else: 
- 		value = if_none
- 	 
- 	return value
+	return shared_client.get_bool(key, if_none=if_none)
+
 
 def set_bool(key, value):
-	""" 
-	Sets a key in the application domain
-	
-	@param key: key 
-	@type key: a string object. 
-	
-	@param value:   
-	@type value: a bool object.    
-	""" 
-	client = shared_client
-	client.set_bool(pref_id + key, value)
+	shared_client.set_bool(key, value)
+
 
 def notify_add(key, callback, user_info=None):
-	""" 
-	Registers a delegate for callbacks when a key is changed
-	
-	Callback id:
-	callback(client, connection, entry, user_info):
-	
-	@param key: The prefs key that changes 
-	@type key: a string object. 
-
-	@param callback: 
-	@type callback: a function object.
-	
-	@param user_info: optional user info 
-	@type user_info: an object.    
-	""" 
-	from utils import print_debug 
-	#print_debug("notify-add: %s" % (dragbox_pref_id + key,))
-	shared_client.notify_add(pref_id + key, callback, user_info)
-	  
+	shared_client.notify_add(key, callback, user_info)

@@ -40,9 +40,10 @@ make some things easier.
 
 INSTALLATION
 ==============
-Dragbox requires Python v2.4 and the following python modules: pygtk, gtk,
-gtk.glade, gnomevfs, gnome, gconf, dbus. On Debian,
-installing the packages python-glade2 and python-gnome2 should be enough.
+Dragbox requires Python 3 and the following modules: PyGObject (Gtk 3),
+Gio/Gdk/GObject via gi.repository, and dbus-python. On Debian,
+installing the packages python3-gi, python3-dbus, and gir1.2-gtk-3.0 should be
+enough.
 
 Installation from source is simple, just the usual:
 

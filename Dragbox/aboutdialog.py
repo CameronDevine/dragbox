@@ -1,3 +1,15 @@
+"""About dialog."""
+
+from __future__ import annotations
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+
+from gi.repository import Gtk
+
+import version
+
 license_text = """
   dragbox -- Command line drag-and-drop tool for Gnome
 
@@ -18,31 +30,25 @@ USA
 """
 authors = ["Ulrik Sverdrup <ulrik.sverdrup@gmail.com>"]
 
-import version
-from gtk import AboutDialog
-
 _about_dialog = None
 
+
 def show_about_dialog(*ignored, **kwds):
-	"""
-	create an about dialog and show it
-	"""
-	# Use only one instance, stored in _about_dialog
 	global _about_dialog
 	if _about_dialog:
 		ab = _about_dialog
 	else:
-		ab = AboutDialog()
+		ab = Gtk.AboutDialog()
 		ab.set_program_name(version.package_name)
 		ab.set_version(version.version)
 		ab.set_copyright(version.copyright_info)
 		ab.set_license(license_text)
 		ab.set_authors(authors)
 		ab.connect("response", _response_callback)
-		# do not delete window on close
 		ab.connect("delete-event", lambda *ign: True)
 		_about_dialog = ab
 	ab.present()
+
 
 def _response_callback(dialog, response_id):
 	dialog.hide()

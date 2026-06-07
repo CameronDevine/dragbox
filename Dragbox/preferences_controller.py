@@ -1,139 +1,121 @@
-# Copyright (C) 2006 Ulrik Sverdrup
-#
-#   dragbox -- Commandline drag-and-drop tool for GNOME
-#
-# This program is free software; you can redistribute it and/or modify
-# it under the terms of the GNU General Public License as published by
-# the Free Software Foundation; either version 2 of the License, or
-# (at your option) any later version.
-#
-# This program is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU General Public License for more details.
-#
-# You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301
-# USA
+"""Preferences window controller."""
 
-from gtk.glade import XML
-from os import path
-from version import glade_directory
+from __future__ import annotations
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+
+from gi.repository import GdkPixbuf, Gtk
+
 import preferences
 from utils import print_debug
 
-class preferences_controller(object):
-	"""
-	Controller to control the preferences window
-	Loads the window, listens to signals and saves/changes preferences
-	"""
-	
-	
-	def __init__(self):
-		"""
-		Set up the preferences window
-		
-		Find the glade file as it was installed, or search for custom
-		DESTDIR or check if not installed at all.
-		"""
-		glade_filename = "preferences.glade"
-		glade_file = path.normpath(path.join(glade_directory, glade_filename))
 
-		if not path.exists(glade_file):
-			# Try to find if installed with DESTDIR
-			from utils import guess_destdir
-			while glade_file[0] == "/":
-				glade_file = glade_file[1:]
-			destdir = guess_destdir()
-			if destdir:
-				glade_file = path.join(destdir, glade_file)
-				print_debug(glade_file)
-		if not path.exists(glade_file):
-			# try to find if not installed
-			from sys import argv
-			prog_location = path.abspath(argv[0])
-			(head, tail) = path.split(prog_location)
-			glade_file = path.join(head, "data", glade_filename)
-			print_debug(glade_file)
-			
-		print_debug("Loading %s" % glade_file)
-		try:
-			self.ui = XML(glade_file)
-		except:
-			from utils import print_error
-			print_error("Failed to load UI file for preferences window!")
-			print_error("File: %s" % glade_file)
-			self.win = None
-			return
-			
-		self.win = self.ui.get_widget("prefswindow")
-		self.check_stick = self.ui.get_widget("check_stick")
-		self.check_open = self.ui.get_widget("check_open")
-		self.check_remove = self.ui.get_widget("check_remove")
-		
-		# signals from .glade file
-		signals = {
-			"on_check_stick_toggled" : self.cb_stick_toggled,
-			"on_check_open_toggled" : self.cb_open_toggled,
-			"on_close_clicked" : self.cb_close_clicked,
-			"on_check_remove_toggled" : self.cb_remove_toggled,
-			"on_prefswindow_delete_event" : self.cb_delete_event,
-		}
-		# connect signals
-		self.ui.signal_autoconnect(signals)
-		
-		# Set check boxes to prefs values
+class preferences_controller(object):
+	"""Control the preferences window."""
+
+	def __init__(self):
+		self.win = Gtk.Window(title="Dragbox Preferences")
+		self.win.set_position(Gtk.WindowPosition.CENTER)
+		self.win.set_border_width(7)
+		self.win.connect("delete-event", self.cb_delete_event)
+
+		main_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+		self.win.add(main_box)
+
+		grid = Gtk.Grid(column_spacing=12, row_spacing=6)
+		main_box.pack_start(grid, False, False, 0)
+
+		items_label = Gtk.Label()
+		items_label.set_markup("<b>Items:</b>")
+		items_label.set_xalign(0)
+		grid.attach(items_label, 0, 0, 1, 1)
+
+		window_label = Gtk.Label()
+		window_label.set_markup("<b>Window:</b>")
+		window_label.set_xalign(0)
+		grid.attach(window_label, 0, 1, 1, 1)
+
+		item_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+		grid.attach(item_box, 1, 0, 1, 1)
+
+		self.check_open = Gtk.CheckButton(label="Click opens file")
+		self.check_open.set_tooltip_text(
+			"Open files by clicking them. The default for files and text snippets is otherwise to copy to clipboard."
+		)
+		self.check_open.connect("toggled", self.cb_open_toggled)
+		item_box.pack_start(self.check_open, False, False, 0)
+
+		self.check_remove = Gtk.CheckButton(label="Remove item after drag")
+		self.check_remove.set_tooltip_text(
+			"Remove an item from dragbox when it is successfully dragged"
+		)
+		self.check_remove.connect("toggled", self.cb_remove_toggled)
+		item_box.pack_start(self.check_remove, False, False, 0)
+
+		window_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+		grid.attach(window_box, 1, 1, 1, 1)
+
+		self.check_stick = Gtk.CheckButton(label="Stick to all workspaces")
+		self.check_stick.set_tooltip_text(
+			"Stick the window to all workspaces (requires restart)"
+		)
+		self.check_stick.connect("toggled", self.cb_stick_toggled)
+		window_box.pack_start(self.check_stick, False, False, 0)
+
+		footer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+		main_box.pack_start(footer, True, True, 0)
+
+		button_box = Gtk.ButtonBox()
+		button_box.set_layout(Gtk.ButtonBoxStyle.END)
+		button_box.set_spacing(5)
+		footer.pack_start(button_box, False, False, 0)
+
+		close_button = Gtk.Button.new_with_label("Close")
+		close_button.connect("clicked", self.cb_close_clicked)
+		button_box.add(close_button)
+
 		stick = preferences.get_bool("stick", if_none=True)
 		self.check_stick.set_active(stick)
-		
-		open = preferences.get_bool("open", if_none=False)
-		self.check_open.set_active(open)
-		
+
+		open_ = preferences.get_bool("open", if_none=False)
+		self.check_open.set_active(open_)
+
 		remove = preferences.get_bool("remove", if_none=False)
 		self.check_remove.set_active(remove)
-		
-		# set window icon
-		from gtk import STOCK_DND_MULTIPLE, ICON_SIZE_DIALOG 
-		pixbuf = self.win.render_icon(STOCK_DND_MULTIPLE, ICON_SIZE_DIALOG)
-		self.win.set_icon(pixbuf)
-		
-		# hide window -- only show it if asked for
+
+		try:
+			self.win.set_icon_name("edit-paste")
+		except Exception:
+			pass
+
 		self.win.hide()
-		
+
 	def show_window(self):
-		""" 
-		Shows the preferences window 
-		""" 
 		if not self.win:
 			return
 		self.win.show_all()
 		self.win.present()
-	def close_window(self): 
-		""" 
-		Hides the preferences window 
-		""" 
+
+	def close_window(self):
 		self.win.hide()
-	
-	def cb_delete_event(self, *args): 
-		# make sure the window is NOT deleted
+
+	def cb_delete_event(self, *args):
 		self.close_window()
-		return True 
-		
-	def cb_close_clicked(self, widget): 
+		return True
+
+	def cb_close_clicked(self, widget):
 		self.close_window()
 
-	def cb_stick_toggled(self, widget): 
-		val = widget.get_active()
-		preferences.set_bool("stick", val)
+	def cb_stick_toggled(self, widget):
+		preferences.set_bool("stick", widget.get_active())
 
-	def cb_open_toggled(self, widget): 
-		val = widget.get_active()
-		preferences.set_bool("open", val)
-	
-	def cb_remove_toggled(self, widget): 
-		val = widget.get_active()		 
-		preferences.set_bool("remove", val) 
-		
-# Shared instance of the preferences controller
-shared = preferences_controller()		
+	def cb_open_toggled(self, widget):
+		preferences.set_bool("open", widget.get_active())
+
+	def cb_remove_toggled(self, widget):
+		preferences.set_bool("remove", widget.get_active())
+
+
+shared = preferences_controller()
